@@ -1,7 +1,7 @@
 /**
  * The material panel (P3-T2; PRD D6, D20, D15): the right context panel lists
  * the predefined palette plus user customs, creates/edits customs (name,
- * color, density/friction/restitution sliders with live value readouts),
+ * color, pattern, density/friction/restitution sliders with numeric inputs),
  * deletes customs (bodies referencing them fall back to ink), sets the
  * active material new shapes take (D20), and applies the active material to
  * the selection.
@@ -16,11 +16,13 @@
  */
 import type { SceneDocument } from "./document";
 import {
+	isMaterialPattern,
 	MATERIAL_DEFAULT_ID,
 	MATERIAL_PREDEFINED,
 	type Material,
 	materialValuesError,
 } from "./material";
+import { materialFill } from "./material-fill";
 import type { MaterialStore } from "./material-store";
 import { paintRangeFill } from "./range-fill";
 import type { ToolSession } from "./tools";
@@ -34,12 +36,12 @@ export interface MaterialPanelDeps {
 	session: ToolSession;
 	undo: UndoStack;
 	store: MaterialStore;
+	onLibraryChange: () => void;
 	/** Notified when the user picks a different active material. */
 	onActiveChange: (id: string) => void;
 }
 
-/** Density slider ceiling: covers lead (~11.3) with headroom. */
-export const DENSITY_SLIDER_MAX = 20;
+export const DENSITY_SLIDER_MAX = 100;
 
 /**
  * Seed value for the never-reusing custom-id counter: one past the highest
@@ -51,12 +53,13 @@ export function seedCustomIdCounter(materialIds: readonly string[]): number {
 	let max = 0;
 	for (const id of materialIds) {
 		const match = /^custom-(\d+)$/.exec(id);
-		if (match) max = Math.max(max, Number(match[1]));
+		if (match && Number.isSafeInteger(Number(match[1])))
+			max = Math.max(max, Number(match[1]));
 	}
 	return max;
 }
 
-export function attachMaterialPanel(deps: MaterialPanelDeps): void {
+export function attachMaterialPanel(deps: MaterialPanelDeps): () => void {
 	const { doc, world, session, undo, store, onActiveChange } = deps;
 	const panel = deps.panel;
 	let activeId = MATERIAL_DEFAULT_ID;
@@ -65,12 +68,12 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	panel.classList.add("mat-panel");
 
 	panel.innerHTML = `
-		<h2>Materials</h2>
+		<div class="mat-heading"><h2>Materials</h2><button type="button" class="mat-btn" data-mat-new>New material</button></div>
 		<div class="mat-list" data-mat-list></div>
 		<dl class="mat-properties" aria-live="polite">
 			<div><dt>Density</dt><dd data-density></dd></div>
 			<div><dt>Friction</dt><dd data-friction></dd></div>
-			<div><dt>Bounce</dt><dd data-bounce></dd></div>
+			<div><dt>Restitution</dt><dd data-bounce></dd></div>
 		</dl>
 		<div class="mat-editor" data-mat-editor hidden>
 			<div class="mat-field">
@@ -82,19 +85,28 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 				<input id="mat-color" data-mat-color type="color" value="#888888" />
 			</div>
 			<div class="mat-field">
+				<label for="mat-pattern">Pattern</label>
+				<select id="mat-pattern">
+					<option value="solid">Solid</option>
+					<option value="stripes">Stripes</option>
+					<option value="dots">Dots</option>
+				</select>
+			</div>
+			<canvas class="mat-preview" width="216" height="36" aria-label="Material preview"></canvas>
+			<div class="mat-field">
 				<label for="mat-density">Density</label>
-				<input id="mat-density" data-mat-density type="range" min="0.1" max="${DENSITY_SLIDER_MAX}" step="0.1" value="1" />
-				<output data-mat-density-out>1.0</output>
+				<input id="mat-density" data-mat-density type="range" min="0.01" max="${DENSITY_SLIDER_MAX}" step="0.01" value="1" />
+				<input type="number" step="any" aria-label="Density value" data-mat-density-out />
 			</div>
 			<div class="mat-field">
 				<label for="mat-friction">Friction</label>
 				<input id="mat-friction" data-mat-friction type="range" min="0" max="1" step="0.01" value="0.5" />
-				<output data-mat-friction-out>0.50</output>
+				<input type="number" step="any" aria-label="Friction value" data-mat-friction-out />
 			</div>
 			<div class="mat-field">
-				<label for="mat-restitution">Bounce</label>
+				<label for="mat-restitution">Restitution</label>
 				<input id="mat-restitution" data-mat-restitution type="range" min="0" max="1" step="0.01" value="0.1" />
-				<output data-mat-restitution-out>0.10</output>
+				<input type="number" step="any" aria-label="Restitution value" data-mat-restitution-out />
 			</div>
 			<div class="mat-field mat-field-brittle">
 				<label for="mat-brittle">Brittle</label>
@@ -115,7 +127,6 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 			</div>
 		</div>
 		<div class="mat-actions">
-			<button type="button" class="mat-btn" data-mat-new>New</button>
 			<button type="button" class="mat-btn primary" data-mat-apply>Apply to selection</button>
 		</div>
 	`;
@@ -138,24 +149,50 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	const errorEl = q<HTMLParagraphElement>("[data-mat-error]");
 	const saveBtn = q<HTMLButtonElement>("[data-mat-save]");
 
-	// Sliders: live value readouts while dragging.
-	const bindSlider = (
-		input: HTMLInputElement,
-		out: HTMLElement,
-		digits: 1 | 2,
+	const patternInput = q<HTMLSelectElement>("#mat-pattern");
+	const preview = q<HTMLCanvasElement>(".mat-preview");
+	const selectedPattern = (): Material["pattern"] =>
+		isMaterialPattern(patternInput.value) ? patternInput.value : undefined;
+	const paint = (
+		canvas: HTMLCanvasElement,
+		color: string,
+		pattern: Material["pattern"],
 	): void => {
-		input.addEventListener("input", () => {
-			out.textContent = Number(input.value).toFixed(digits);
-			paintRangeFill(input);
-		});
-		paintRangeFill(input);
+		const ctx = canvas.getContext("2d");
+		if (!ctx) return;
+		ctx.fillStyle = materialFill(ctx, color, pattern);
+		ctx.fillRect(0, 0, canvas.width, canvas.height);
 	};
-	bindSlider(densityInput, q<HTMLElement>("[data-mat-density-out]"), 1);
-	bindSlider(frictionInput, q<HTMLElement>("[data-mat-friction-out]"), 2);
-	bindSlider(restInput, q<HTMLElement>("[data-mat-restitution-out]"), 2);
+	const previewFill = (): void =>
+		paint(preview, colorInput.value, selectedPattern());
+	patternInput.addEventListener("change", previewFill);
+	colorInput.addEventListener("input", previewFill);
+
+	// The range rounds to its step. Preserve exact typed and loaded values in the number field.
+	const bindSlider = (
+		slider: HTMLInputElement,
+		field: HTMLInputElement,
+	): HTMLInputElement => {
+		field.min = slider.min;
+		field.max = slider.max;
+		slider.addEventListener("input", () => {
+			field.value = slider.value;
+			paintRangeFill(slider);
+		});
+		field.addEventListener("input", () => {
+			if (!field.validity.valid || !field.value) return;
+			slider.value = field.value;
+			paintRangeFill(slider);
+		});
+		return field;
+	};
+	const density = bindSlider(densityInput, q("[data-mat-density-out]"));
+	const friction = bindSlider(frictionInput, q("[data-mat-friction-out]"));
+	const restitution = bindSlider(restInput, q("[data-mat-restitution-out]"));
 
 	/** Fire-and-forget persistence; a failed write degrades to session-only. */
 	const persisting = (p: Promise<void>): void => {
+		deps.onLibraryChange();
 		p.catch((err) =>
 			console.warn("[par-physics] material persistence failed", err),
 		);
@@ -173,10 +210,10 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	 * persisted from earlier sessions (loaded before the panel attaches) never
 	 * collide across reloads either.
 	 */
-	let customIdCounter = seedCustomIdCounter(
-		doc.allMaterials().map((m) => m.id),
-	);
+	let customIdCounter = 0;
 	const freshCustomId = (): string => {
+		if (customIdCounter >= Number.MAX_SAFE_INTEGER)
+			return `custom-${crypto.randomUUID()}`;
 		customIdCounter += 1;
 		return `custom-${customIdCounter}`;
 	};
@@ -204,7 +241,9 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 			main.dataset.matId = m.id;
 			main.setAttribute("aria-pressed", m.id === activeId ? "true" : "false");
 			main.dataset.tip = `${m.name} — density ${m.density}, friction ${m.friction}, restitution ${m.restitution}`;
-			const swatch = document.createElement("span");
+			const swatch = document.createElement("canvas");
+			swatch.width = swatch.height = 24;
+			if (m.pattern) paint(swatch, m.color, m.pattern);
 			swatch.className = "mat-swatch";
 			swatch.style.backgroundColor = m.color;
 			const name = document.createElement("span");
@@ -251,19 +290,22 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 		const source = id ? doc.material(id) : null;
 		nameInput.value = source?.name ?? "";
 		colorInput.value = source?.color ?? "#888888";
-		densityInput.value = String(source?.density ?? 1);
-		frictionInput.value = String(source?.friction ?? 0.5);
-		restInput.value = String(source?.restitution ?? 0.1);
+		patternInput.value = source?.pattern ?? "solid";
+		previewFill();
+		density.value = String(source?.density ?? 1);
+		friction.value = String(source?.friction ?? 0.5);
+		restitution.value = String(source?.restitution ?? 0.1);
 		brittleInput.checked = source?.brittle ?? false;
 		flammableInput.checked = source?.flammable ?? false;
 		meltingInput.checked = source?.melting ?? false;
 		// Programmatic value sets don't fire input events; sync the readouts.
-		for (const input of [densityInput, frictionInput, restInput])
+		for (const input of [density, friction, restitution])
 			input.dispatchEvent(new Event("input"));
 		errorEl.hidden = true;
 		saveBtn.textContent = id ? "Save" : "Create";
 		editor.hidden = false;
-		nameInput.focus();
+		editor.scrollIntoView({ block: "nearest" });
+		nameInput.focus({ preventScroll: true });
 	};
 
 	const closeEditor = (): void => {
@@ -275,20 +317,25 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 		const name = nameInput.value.trim() || "Custom";
 		const values = {
 			name,
-			density: Number(densityInput.value),
-			friction: Number(frictionInput.value),
-			restitution: Number(restInput.value),
+			density: density.valueAsNumber,
+			friction: friction.valueAsNumber,
+			restitution: restitution.valueAsNumber,
 		};
-		const error = materialValuesError(values);
+		const error =
+			density.validity.rangeOverflow || density.validity.rangeUnderflow
+				? "Density must be between 0.01 and 100."
+				: materialValuesError(values);
 		if (error) {
 			errorEl.textContent = error;
 			errorEl.hidden = false;
 			return;
 		}
+		const pattern = selectedPattern();
 		const material: Material = {
 			id: editingId ?? freshCustomId(),
 			name: values.name,
 			color: colorInput.value,
+			...(pattern ? { pattern } : {}),
 			density: values.density,
 			friction: values.friction,
 			restitution: values.restitution,
@@ -369,5 +416,14 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 		undo.commit();
 	});
 
-	render();
+	const refresh = (): void => {
+		closeEditor();
+		customIdCounter = Math.max(
+			customIdCounter,
+			seedCustomIdCounter(doc.allMaterials().map((m) => m.id)),
+		);
+		render();
+	};
+	refresh();
+	return refresh;
 }

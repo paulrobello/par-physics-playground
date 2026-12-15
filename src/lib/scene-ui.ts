@@ -19,6 +19,7 @@ export interface SceneUIOptions {
 	readonly world: PhysicsWorld;
 	readonly undo: UndoStack;
 	readonly store: SceneStore;
+	readonly onRestore: () => void;
 }
 
 /** Replace the world with a validated scene file; false when refused. */
@@ -150,6 +151,7 @@ export function attachSceneUI(options: SceneUIOptions): void {
 					return;
 				}
 				if (restoreValidated(world, undo, file)) {
+					options.onRestore();
 					showNotice(`Loaded "${name}"`);
 					setMenuOpen(false);
 				}
@@ -293,6 +295,7 @@ export function attachSceneUI(options: SceneUIOptions): void {
 					return;
 				}
 				if (restoreValidated(world, undo, parsed)) {
+					options.onRestore();
 					showNotice(`Imported ${file.name}`);
 					setMenuOpen(false);
 				}

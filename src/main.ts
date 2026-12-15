@@ -65,8 +65,8 @@ import {
 } from "./lib/tools";
 import { attachTooltips } from "./lib/tooltips";
 import { UndoStack } from "./lib/undo";
-import { type BodyShape, PhysicsWorld } from "./lib/world";
-import { createRenderer } from "./renderer";
+import { PhysicsWorld } from "./lib/world";
+import { createRenderer, type SceneView } from "./renderer";
 
 const stage = document.querySelector<HTMLCanvasElement>("#stage");
 if (!stage) throw new Error("#stage canvas missing from index.html");
@@ -231,27 +231,14 @@ function selectionGizmo(zoom: number): GizmoGeom | null {
 	return gizmoScratch;
 }
 
-const sceneView = {
-	forEachBody(
-		fn: (
-			id: string,
-			shape: BodyShape,
-			x: number,
-			y: number,
-			rot: number,
-			isStatic: boolean,
-			color: string,
-			/** Runtime fire state (flammable.ts): true draws the flame glyph. */
-			burning: boolean,
-			/** Melt shrink cue (melting.ts): 1 = full size. */
-			meltScale: number,
-		) => void,
-	): void {
+const sceneView: SceneView = {
+	forEachBody(fn): void {
 		const w = world;
 		if (!w) return;
 		for (const [id, body] of w.bodies) {
 			const entity = w.doc.get(id);
 			if (entity?.kind !== "body") continue;
+			const material = w.doc.material(entity.materialId);
 			fn(
 				id,
 				entity.shape,
@@ -259,7 +246,8 @@ const sceneView = {
 				body.translation().y,
 				body.rotation(),
 				entity.isStatic,
-				w.doc.material(entity.materialId).color,
+				material.color,
+				material.pattern,
 				w.isBurning(id),
 				w.meltScaleOf(id),
 			);
@@ -785,17 +773,18 @@ void (async () => {
 	// saves and JSON I/O over the same scene-file format. onChange is a
 	// single slot that attachToolControls already claimed for the undo
 	// toolbar buttons — chain, don't clobber (review I1).
-	attachSceneUI({ topBar, world: w, undo: undoStack, store: sceneStore });
 	const previousOnChange = undoStack.onChange;
 	let autosaveTimer: ReturnType<typeof setTimeout> | undefined;
+	const autosave = (): void => {
+		clearTimeout(autosaveTimer);
+		sceneStore
+			.autosave(buildSceneFile(w.doc))
+			.catch((err) => console.warn("[par-physics] autosave failed", err));
+	};
 	undoStack.onChange = () => {
 		previousOnChange?.();
 		clearTimeout(autosaveTimer);
-		autosaveTimer = setTimeout(() => {
-			sceneStore
-				.autosave(buildSceneFile(w.doc))
-				.catch((err) => console.warn("[par-physics] autosave failed", err));
-		}, 500);
+		autosaveTimer = setTimeout(autosave, 500);
 	};
 	attachSimControls({
 		topBar,
@@ -868,7 +857,8 @@ void (async () => {
 	inspector.addEventListener("click", () =>
 		showInspector(contextPanel.hidden === true),
 	);
-	attachMaterialPanel({
+	const refreshMaterials = attachMaterialPanel({
+		onLibraryChange: autosave,
 		panel: contextPanel,
 		doc: w.doc,
 		world: w,
@@ -878,6 +868,13 @@ void (async () => {
 		onActiveChange: (id) => {
 			activeMaterialId = id;
 		},
+	});
+	attachSceneUI({
+		topBar,
+		world: w,
+		undo: undoStack,
+		store: sceneStore,
+		onRestore: refreshMaterials,
 	});
 	// Joint panel section appends to the same context panel (D15/D19); its
 	// per-frame refresh rides the renderer's rAF flow above.

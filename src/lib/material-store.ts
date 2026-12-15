@@ -12,6 +12,7 @@
  * store degrades to a no-op (the library is session-only).
  */
 import {
+	isMaterialPattern,
 	MATERIAL_PREDEFINED,
 	type Material,
 	materialValuesError,
@@ -36,6 +37,8 @@ export interface MaterialRecordV1 {
 	flammable?: boolean;
 	/** Melting flag (optional; absent = false) preserved across sessions. */
 	melting?: boolean;
+	/** Render pattern (optional; absent = solid) preserved across sessions. */
+	pattern?: "stripes" | "dots";
 }
 
 export interface MaterialStore {
@@ -59,6 +62,7 @@ function parseRecord(value: unknown): Material | null {
 		brittle?: unknown;
 		flammable?: unknown;
 		melting?: unknown;
+		pattern?: unknown;
 	};
 	if (r.schema !== 1) return null;
 	if (
@@ -75,6 +79,7 @@ function parseRecord(value: unknown): Material | null {
 	if (r.flammable !== undefined && typeof r.flammable !== "boolean")
 		return null;
 	if (r.melting !== undefined && typeof r.melting !== "boolean") return null;
+	if (r.pattern !== undefined && !isMaterialPattern(r.pattern)) return null;
 	if (MATERIAL_PREDEFINED.some((m) => m.id === r.id)) return null;
 	const material: Material = {
 		id: r.id,
@@ -86,6 +91,7 @@ function parseRecord(value: unknown): Material | null {
 		...(r.brittle ? { brittle: true } : {}),
 		...(r.flammable ? { flammable: true } : {}),
 		...(r.melting ? { melting: true } : {}),
+		...(r.pattern !== undefined ? { pattern: r.pattern } : {}),
 	};
 	return materialValuesError({
 		name: material.name,

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SceneDocument } from "../../src/lib/document";
 import {
+	isMaterialPattern,
 	MATERIAL_DEFAULT_ID,
 	MATERIAL_INK,
 	type Material,
@@ -99,7 +100,15 @@ const LEAD: Material = {
 	density: 11.3,
 	friction: 0.5,
 	restitution: 0.2,
+	pattern: "stripes",
 };
+
+test("material patterns accept only supported values", () => {
+	expect(isMaterialPattern("stripes")).toBe(true);
+	expect(isMaterialPattern("dots")).toBe(true);
+	expect(isMaterialPattern(undefined)).toBe(false);
+	expect(isMaterialPattern("solid")).toBe(false);
+});
 
 describe("material registry CRUD", () => {
 	test("updateMaterial replaces values; unknown id refused", () => {
@@ -332,6 +341,9 @@ describe("custom-material persistence (IndexedDB, schema v1)", () => {
 		if (!storeRows) throw new Error("fake db missing");
 		expect(storeRows.size).toBe(2);
 		expect((storeRows.get("custom-1") as MaterialRecordV1).schema).toBe(1);
+		expect((storeRows.get("custom-1") as MaterialRecordV1).pattern).toBe(
+			"stripes",
+		);
 
 		const reader = createMaterialStore(factory);
 		const loaded = await reader.load();
@@ -386,6 +398,16 @@ describe("custom-material persistence (IndexedDB, schema v1)", () => {
 			density: 3,
 			friction: 0.5,
 			restitution: 0.1,
+		});
+		storeRows.set("bad-pattern", {
+			schema: 1,
+			id: "bad-pattern",
+			name: "Bad Pattern",
+			color: "#123456",
+			density: 3,
+			friction: 0.5,
+			restitution: 0.1,
+			pattern: "checker",
 		});
 		const reader = createMaterialStore(factory);
 		const loaded = await reader.load();

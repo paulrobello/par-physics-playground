@@ -45,6 +45,14 @@ export interface Material {
 	 * means heat-proof. The heat is runtime-only — never serialized.
 	 */
 	readonly melting?: boolean;
+	/** Optional render pattern; absent means a solid fill. */
+	readonly pattern?: MaterialPattern;
+}
+
+export type MaterialPattern = "stripes" | "dots";
+
+export function isMaterialPattern(value: unknown): value is MaterialPattern {
+	return value === "stripes" || value === "dots";
 }
 
 /** The default palette entry; bodies and lookups fall back to it. */

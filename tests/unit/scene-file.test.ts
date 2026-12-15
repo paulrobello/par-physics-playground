@@ -44,6 +44,7 @@ describe("scene file build/apply", () => {
 				density: 8,
 				friction: 0.4,
 				restitution: 0,
+				pattern: "dots",
 			}),
 		).toBe(true);
 		const file = buildSceneFile(world.doc);
@@ -56,6 +57,7 @@ describe("scene file build/apply", () => {
 		expect(second.doc.get("box-1")).toEqual(world.doc.get("box-1"));
 		expect(second.doc.get("thruster-1")).toEqual(world.doc.get("thruster-1"));
 		expect(second.doc.material("custom-lead").name).toBe("Lead");
+		expect(second.doc.material("custom-lead").pattern).toBe("dots");
 	});
 
 	test("build carries only custom materials (predefined stay implicit)", async () => {
@@ -64,6 +66,23 @@ describe("scene file build/apply", () => {
 		const ids = new Set(file.customMaterials.map((m) => m.id));
 		for (const m of MATERIAL_PREDEFINED) expect(ids.has(m.id)).toBe(false);
 		expect(file.customMaterials).toHaveLength(0);
+	});
+
+	test("rejects unknown custom material patterns", async () => {
+		const world = await richWorld();
+		const base = JSON.parse(JSON.stringify(buildSceneFile(world.doc)));
+		base.customMaterials.push({
+			id: "custom-pattern",
+			name: "Pattern",
+			color: "#123456",
+			density: 1,
+			friction: 0.5,
+			restitution: 0.1,
+			pattern: "checker",
+		});
+		const result = validateSceneFile(base);
+		expect(result.ok).toBe(false);
+		if (!result.ok) expect(result.error).toMatch(/pattern/);
 	});
 });
 

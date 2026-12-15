@@ -27,6 +27,8 @@ import {
 } from "./lib/gizmo";
 import type { JointType } from "./lib/joint";
 import { jointGlyphRadius } from "./lib/joint";
+import type { Material } from "./lib/material";
+import { materialFill } from "./lib/material-fill";
 import {
 	DEFAULT_GRID_SIZE,
 	type DrawPreview,
@@ -47,6 +49,8 @@ export interface SceneView {
 			isStatic: boolean,
 			/** Resolved material fill color (ink fallback, dynamic bodies only). */
 			color: string,
+			/** Optional procedural material fill pattern. */
+			pattern: Material["pattern"],
 			/** Runtime fire state (flammable.ts): true draws the flame glyph. */
 			burning: boolean,
 			/**
@@ -409,6 +413,7 @@ export function createRenderer(
 		zoom: number;
 		dpr: number;
 		color: string;
+		pattern: Material["pattern"];
 		isStatic: boolean;
 		shape: BodyShape;
 	}
@@ -440,6 +445,7 @@ export function createRenderer(
 	function rasterizeBodySprite(
 		shape: BodyShape,
 		color: string,
+		pattern: Material["pattern"],
 		isStatic: boolean,
 		zoom: number,
 		dpr: number,
@@ -474,7 +480,7 @@ export function createRenderer(
 				sctx.shadowColor = BODY_SHADOW;
 				sctx.shadowBlur = BODY_SHADOW_BLUR_PX;
 				sctx.shadowOffsetY = BODY_SHADOW_OFFSET_Y_PX;
-				sctx.fillStyle = color;
+				sctx.fillStyle = materialFill(sctx, color, pattern);
 				sctx.fill();
 			}
 		}
@@ -485,6 +491,7 @@ export function createRenderer(
 			zoom,
 			dpr,
 			color,
+			pattern,
 			isStatic,
 			shape,
 		};
@@ -502,7 +509,7 @@ export function createRenderer(
 		const t = scene.simTime();
 		seenScratch.clear();
 		scene.forEachBody(
-			(id, shape, x, y, rot, isStatic, color, burning, meltScale) => {
+			(id, shape, x, y, rot, isStatic, color, pattern, burning, meltScale) => {
 				const hovered = id === hoverId;
 				seenScratch.add(id);
 				if (hovered) {
@@ -532,7 +539,7 @@ export function createRenderer(
 						ctx.lineWidth = STATIC_STROKE_WIDTH_PX / zoom;
 						ctx.stroke();
 					} else {
-						ctx.fillStyle = color;
+						ctx.fillStyle = materialFill(ctx, color, pattern);
 						ctx.fill();
 					}
 					ctx.restore();
@@ -559,11 +566,19 @@ export function createRenderer(
 					!sprite ||
 					sprite.shape !== shape ||
 					sprite.color !== color ||
+					sprite.pattern !== pattern ||
 					sprite.isStatic !== isStatic ||
 					sprite.dpr !== dpr ||
 					Math.abs(sprite.zoom / zoom - 1) > SPRITE_ZOOM_DRIFT
 				) {
-					sprite = rasterizeBodySprite(shape, color, isStatic, zoom, dpr);
+					sprite = rasterizeBodySprite(
+						shape,
+						color,
+						pattern,
+						isStatic,
+						zoom,
+						dpr,
+					);
 					bodySprites.set(id, sprite);
 				}
 				ctx.save();

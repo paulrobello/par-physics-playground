@@ -22,6 +22,7 @@ async function buildRichScene(page: import("@playwright/test").Page) {
 			id: "sc-lead",
 			name: "Scene Lead",
 			color: "#556677",
+			pattern: "dots",
 			density: 7,
 			friction: 0.4,
 			restitution: 0,
@@ -142,6 +143,9 @@ test("JSON export and import round-trip; malformed import refuses visibly", asyn
 		return [...ppg.documentAll().map((e) => e.id)].sort();
 	});
 	expect(after).toEqual(before);
+	await page.getByRole("button", { name: "Edit Scene Lead" }).click();
+	await expect(page.locator("#mat-pattern")).toHaveValue("dots");
+	await page.click("[data-mat-cancel]");
 
 	// Malformed import: visible refusal, world untouched.
 	const bad = "/tmp/ppg-malformed-scene.json";

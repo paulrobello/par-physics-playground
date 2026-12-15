@@ -36,9 +36,9 @@ test("lead custom: density physics, apply undo, reload restore", async ({
 	await page.fill("[data-mat-density]", "11.3");
 	await page.fill("[data-mat-friction]", "0.5");
 	await page.fill("[data-mat-restitution]", "0.2");
-	expect(await page.textContent("[data-mat-density-out]")).toBe("11.3");
-	expect(await page.textContent("[data-mat-friction-out]")).toBe("0.50");
-	expect(await page.textContent("[data-mat-restitution-out]")).toBe("0.20");
+	expect(await page.inputValue("[data-mat-density-out]")).toBe("11.3");
+	expect(await page.inputValue("[data-mat-friction-out]")).toBe("0.5");
+	expect(await page.inputValue("[data-mat-restitution-out]")).toBe("0.2");
 	await page.click("[data-mat-save]");
 
 	const created = await page.evaluate(() => {
@@ -396,3 +396,63 @@ async function activeIdOf() {
 	if (!ppg) throw new Error("debug api missing");
 	return ppg.activeMaterialId();
 }
+
+test("precise physics survives pattern edits and reload, and the canvas repaints", async ({
+	page,
+}) => {
+	await page.goto("/?debug=1");
+	await page.getByRole("button", { name: "New material" }).click();
+	await page.fill("#mat-name", "Cork");
+	await page.fill("#mat-color", "#cc3322");
+	await page.selectOption("#mat-pattern", "stripes");
+	await page.getByLabel("Density value").fill("0.255");
+	await page.getByLabel("Friction value").fill("0.764");
+	await page.getByLabel("Restitution value").fill("1.1");
+	await page.click("[data-mat-save]");
+	await expect(page.locator("[data-mat-error]")).toContainText(
+		"between 0 and 1",
+	);
+	await page.getByLabel("Restitution value").fill("0.325");
+	await page.click("[data-mat-save]");
+	await page.evaluate(() => {
+		const ppg = window.__ppg;
+		if (!ppg) throw new Error("debug api missing");
+		ppg.spawnBox("sample", 0, -150, 40, 40, ppg.activeMaterialId(), false);
+	});
+	const sample = (): Promise<number[]> =>
+		page.evaluate(() => {
+			const cam = window.__ppg?.cameraState();
+			const ctx = document
+				.querySelector<HTMLCanvasElement>("#stage")
+				?.getContext("2d");
+			if (!cam || !ctx) throw new Error("stage missing");
+			const pixels = ctx.getImageData(
+				cam.offsetX * devicePixelRatio,
+				(cam.offsetY - 150 * cam.zoom) * devicePixelRatio,
+				16,
+				16,
+			).data;
+			return Array.from(pixels.filter((_, i) => i % 4 === 1));
+		});
+	await expect
+		.poll(async () => Math.max(...(await sample())))
+		.toBeGreaterThan(100);
+	const stripes = await sample();
+	await page.getByRole("button", { name: "Edit Cork" }).click();
+	await page.selectOption("#mat-pattern", "dots");
+	await page.click("[data-mat-save]");
+	await expect.poll(sample).not.toEqual(stripes);
+	await expect
+		.poll(async () => Math.max(...(await sample())))
+		.toBeGreaterThan(100);
+	await page.reload();
+	await page.getByRole("button", { name: "Edit Cork" }).click();
+	await expect(page.locator("#mat-pattern")).toHaveValue("dots");
+	expect(
+		await page.evaluate(() => window.__ppg?.bodyMaterial("sample")?.pattern),
+	).toBe("dots");
+	await expect(page.locator("#mat-color")).toHaveValue("#cc3322");
+	await expect(page.getByLabel("Density value")).toHaveValue("0.255");
+	await expect(page.getByLabel("Friction value")).toHaveValue("0.764");
+	await expect(page.getByLabel("Restitution value")).toHaveValue("0.325");
+});

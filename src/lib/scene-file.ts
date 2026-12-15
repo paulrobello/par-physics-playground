@@ -13,7 +13,11 @@
  */
 import type { DocEntity } from "./document";
 import { syncEntityIdCounters } from "./interaction";
-import { MATERIAL_PREDEFINED, type Material } from "./material";
+import {
+	isMaterialPattern,
+	MATERIAL_PREDEFINED,
+	type Material,
+} from "./material";
 import type { PhysicsWorld } from "./world";
 
 export const SCENE_SCHEMA_VERSION = 1;
@@ -129,6 +133,9 @@ function checkMaterial(raw: unknown, index: number): string | null {
 	}
 	if (m.melting !== undefined && typeof m.melting !== "boolean") {
 		return `customMaterials[${index}].melting: not a boolean`;
+	}
+	if (m.pattern !== undefined && !isMaterialPattern(m.pattern)) {
+		return `customMaterials[${index}].pattern: unknown pattern`;
 	}
 	return null;
 }

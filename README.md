@@ -4,6 +4,12 @@ A 2D physics sandbox for the desktop browser: draw shapes into a panable world, 
 
 Read [`PRD.md`](PRD.md) for the product requirements and phased plan; per-phase implementation plans live in [`plans/`](plans/).
 
+## Custom materials
+
+Open **Inspector → Materials → New material**. Choose a name, color and pattern, then use the sliders or enter exact values for density (0.01–100), friction and restitution (both 0–1). Restitution controls bounce. You can also make a material brittle, flammable or meltable.
+
+**Create** selects the material for new shapes. To change existing shapes, select them and choose **Apply to selection**. Editing a material updates every shape using it. Static shapes keep their terrain styling. Custom materials stay in this browser and travel with exported scenes.
+
 ## Development
 
 Requires [bun](https://bun.sh) (pinned version: 1.4.4).
