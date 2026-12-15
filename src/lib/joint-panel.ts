@@ -14,7 +14,9 @@ import {
 	clampMotorVelocity,
 	JOINT_TYPE_LABELS,
 	type JointParams,
+	MOTOR_MAX_VELOCITY,
 } from "./joint";
+
 import { clampThrusterDuration, type ThrusterEntity } from "./thruster";
 import type { ToolSession } from "./tools";
 import type { UndoStack } from "./undo";
@@ -94,144 +96,169 @@ export function attachJointPanel(deps: JointPanelDeps): () => void {
 		undo.commit();
 	};
 
-	/**
-	 * Rebuild the per-type controls. The caller guards with the
-	 * params-signature key, so a rebuild never interrupts the user typing in
-	 * an input. Pin/weld have no editable params — the readouts are the panel.
-	 */
 	const buildParamsControls = (id: string, params: JointParams): void => {
-		paramsEl.innerHTML = "";
-		if (params.kind === "rod") {
-			paramsEl.innerHTML = `
-				<label class="joint-field">Length
-					<input type="number" step="1" min="1" data-rod-length value="${params.length}" />
-				</label>
-			`;
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-rod-length]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value > 0)
-						applyParams(id, { kind: "rod", length: value });
-				});
+		paramsEl.replaceChildren();
+		// Slider travel covers common values and expands to include existing outliers.
+		// Typed values retain the full domain of each property.
+		const control = (
+			key: string,
+			label: string,
+			initial: number,
+			low: number,
+			high: number,
+			step: number,
+			edit: (value: number) => JointParams | undefined,
+		): void => {
+			const row = document.createElement("div");
+			row.className = "joint-field joint-adjust";
+			row.textContent = label;
+			const number = document.createElement("input");
+			number.type = "number";
+			number.setAttribute("aria-label", label);
+			number.setAttribute("data-" + key, "");
+			number.step = "any";
+			number.defaultValue = String(+initial.toFixed(4));
+			const range = document.createElement("input");
+			range.type = "range";
+			range.setAttribute("aria-label", label + " slider");
+			range.setAttribute("data-" + key + "-range", "");
+			range.min = String(Math.min(low, Math.floor(initial)));
+			range.max = String(Math.max(high, Math.ceil(initial)));
+			range.step = String(step);
+			const sync = (): void => {
+				range.value = number.value;
+				const span = Number(range.max) - Number(range.min);
+				const fraction =
+					span > 0 ? (range.valueAsNumber - Number(range.min)) / span : 0;
+				range.style.setProperty("--range-fill", fraction * 100 + "%");
+			};
+			sync();
+			number.addEventListener("input", sync);
+			range.addEventListener("input", () => {
+				number.value = range.value;
+				sync();
+			});
+			const commit = (): void => {
+				const value = number.valueAsNumber;
+				const next = Number.isFinite(value) ? edit(value) : undefined;
+				if (next) applyParams(id, next);
+				else {
+					number.value = String(initial);
+					sync();
+				}
+			};
+			range.addEventListener("change", commit);
+			number.addEventListener("change", commit);
+			number.addEventListener("keydown", (event) => {
+				if (event.key === "Escape") {
+					event.preventDefault();
+					event.stopPropagation();
+					number.value = number.defaultValue;
+					sync();
+					number.blur();
+				}
+				if (event.key === "Enter") number.blur();
+			});
+			row.append(range, number);
+			paramsEl.append(row);
+		};
+		if (params.kind === "rod" || params.kind === "rope") {
+			const rope = params.kind === "rope";
+			control(
+				rope ? "rope-length" : "rod-length",
+				rope ? "Link length" : "Length",
+				params.length,
+				rope ? 0.1 : 1,
+				rope ? 60 : 600,
+				rope ? 0.1 : 1,
+				(length) => (length > 0 ? { ...params, length } : undefined),
+			);
 		} else if (params.kind === "slider") {
-			const deg = (x: number, y: number): number =>
-				(Math.round((Math.atan2(y, x) * 180) / Math.PI) + 360) % 360;
-			paramsEl.innerHTML = `
-				<p class="joint-field">Axis (local): ${deg(params.axisX, params.axisY)}°</p>
-				<label class="joint-field">Min
-					<input type="number" step="1" data-slider-min value="${params.min}" />
-				</label>
-				<label class="joint-field">Max
-					<input type="number" step="1" data-slider-max value="${params.max}" />
-				</label>
-			`;
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-slider-min]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value < params.max)
-						applyParams(id, { ...params, min: value });
-				});
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-slider-max]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value > params.min)
-						applyParams(id, { ...params, max: value });
-				});
+			const deg =
+				(Math.round((Math.atan2(params.axisY, params.axisX) * 180) / Math.PI) +
+					360) %
+				360;
+			paramsEl.innerHTML = `<p class="joint-field">Local axis · ${deg}°</p>`;
+			control(
+				"slider-min",
+				"Minimum travel",
+				params.min,
+				-500,
+				Math.min(500, Math.ceil(params.max) - 1),
+				1,
+				(min) => (min < params.max ? { ...params, min } : undefined),
+			);
+			control(
+				"slider-max",
+				"Maximum travel",
+				params.max,
+				Math.max(-500, Math.floor(params.min) + 1),
+				500,
+				1,
+				(max) => (max > params.min ? { ...params, max } : undefined),
+			);
 		} else if (params.kind === "motor") {
-			// Motor controls (P4-T3): drive params + the on/off toggle. Each
-			// edit routes through applyParams (ONE undo boundary; the impulse
-			// joint is replaced with the new motor config).
-			paramsEl.innerHTML = `
-				<label class="joint-field">Target velocity (rad/s)
-					<input type="number" step="0.5" data-motor-vel value="${params.targetVelocity}" />
-				</label>
-				<label class="joint-field">Max torque
-					<input type="number" step="100" min="0" data-motor-torque value="${params.maxTorque}" />
-				</label>
-				<label class="joint-field">
-					<input type="checkbox" data-motor-on ${params.on ? "checked" : ""} />
-					Running
-				</label>
-			`;
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-motor-vel]")
-				?.addEventListener("change", (ev) => {
-					const input = ev.target as HTMLInputElement;
-					const value = input.valueAsNumber;
-					if (!Number.isFinite(value)) return;
-					// Clamp through the aliasing ceiling (MOTOR_MAX_VELOCITY's doc
-					// in joint.ts) so a typed 500 rad/s lands in band instead of
-					// corrupting a coupled gear's phase accumulator.
-					const clamped = clampMotorVelocity(value);
-					applyParams(id, { ...params, targetVelocity: clamped });
-					input.value = String(clamped);
-				});
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-motor-torque]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value >= 0)
-						applyParams(id, { ...params, maxTorque: value });
-				});
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-motor-on]")
-				?.addEventListener("change", (ev) => {
-					const on = (ev.target as HTMLInputElement).checked;
-					applyParams(id, { ...params, on });
-				});
+			control(
+				"motor-vel",
+				"Target velocity (rad/s)",
+				params.targetVelocity,
+				-MOTOR_MAX_VELOCITY,
+				MOTOR_MAX_VELOCITY,
+				0.5,
+				(targetVelocity) => ({
+					...params,
+					targetVelocity: clampMotorVelocity(targetVelocity),
+				}),
+			);
+			control(
+				"motor-torque",
+				"Max torque",
+				params.maxTorque,
+				0,
+				5000,
+				10,
+				(maxTorque) => (maxTorque >= 0 ? { ...params, maxTorque } : undefined),
+			);
+			const toggle = document.createElement("label");
+			toggle.className = "joint-field";
+			const running = document.createElement("input");
+			running.type = "checkbox";
+			running.dataset.motorOn = "";
+			running.checked = params.on;
+			running.addEventListener("change", () =>
+				applyParams(id, { ...params, on: running.checked }),
+			);
+			toggle.append(running, "Running");
+			paramsEl.append(toggle);
 		} else if (params.kind === "spring") {
-			// Spring controls (P4-T4): rest length plus the per-mass
-			// stiffness/damping (ω = √stiffness; ζ = damping / (2√stiffness)).
-			paramsEl.innerHTML = `
-				<label class="joint-field">Rest length
-					<input type="number" step="1" min="0" data-spring-rest value="${params.restLength}" />
-				</label>
-				<label class="joint-field">Stiffness (per mass)
-					<input type="number" step="5" min="1" data-spring-stiff value="${params.stiffness}" />
-				</label>
-				<label class="joint-field">Damping (per mass)
-					<input type="number" step="0.5" min="0" data-spring-damp value="${params.damping}" />
-				</label>
-			`;
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-spring-rest]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value >= 0)
-						applyParams(id, { ...params, restLength: value });
-				});
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-spring-stiff]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value > 0)
-						applyParams(id, { ...params, stiffness: value });
-				});
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-spring-damp]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value >= 0)
-						applyParams(id, { ...params, damping: value });
-				});
-		} else if (params.kind === "rope") {
-			// Rope link controls (P4-T4): the link's rest length, edited like
-			// a rod length (each rope link is its own joint entity).
-			paramsEl.innerHTML = `
-				<label class="joint-field">Link length
-					<input type="number" step="0.5" min="0.1" data-rope-length value="${params.length}" />
-				</label>
-			`;
-			paramsEl
-				.querySelector<HTMLInputElement>("[data-rope-length]")
-				?.addEventListener("change", (ev) => {
-					const value = (ev.target as HTMLInputElement).valueAsNumber;
-					if (Number.isFinite(value) && value > 0)
-						applyParams(id, { kind: "rope", length: value });
-				});
+			control(
+				"spring-rest",
+				"Rest length",
+				params.restLength,
+				0,
+				600,
+				1,
+				(restLength) =>
+					restLength >= 0 ? { ...params, restLength } : undefined,
+			);
+			control(
+				"spring-stiff",
+				"Stiffness (per mass)",
+				params.stiffness,
+				1,
+				500,
+				1,
+				(stiffness) => (stiffness > 0 ? { ...params, stiffness } : undefined),
+			);
+			control(
+				"spring-damp",
+				"Damping (per mass)",
+				params.damping,
+				0,
+				50,
+				0.5,
+				(damping) => (damping >= 0 ? { ...params, damping } : undefined),
+			);
 		} else if (params.kind === "gear" || params.kind === "belt") {
 			paramsEl.innerHTML = `
 				<p class="joint-field">Radius ratio (A/B): ${params.ratio.toFixed(3)}</p>
@@ -348,6 +375,7 @@ export function attachJointPanel(deps: JointPanelDeps): () => void {
 		const typeChanged = !lastKey.startsWith(`${id}:`);
 		lastKey = key;
 		section.hidden = false;
+		if (typeChanged) deps.host.scrollTop = 0;
 		const heading = section.querySelector<HTMLElement>("h2");
 		if (heading)
 			heading.textContent = entity.kind === "joint" ? "Joint" : "Thruster";

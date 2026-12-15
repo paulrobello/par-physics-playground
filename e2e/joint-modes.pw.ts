@@ -207,3 +207,43 @@ test("center marker tracks the hovered body during joint placement", async ({
 	);
 	expect(diff).toBeGreaterThan(12);
 });
+
+test("joint properties provide synchronized slider and precise number controls", async ({
+	page,
+}) => {
+	await page.goto("/?debug=1");
+	await page.waitForFunction(() => window.__ppg !== undefined);
+	await page.evaluate(() => {
+		const p = window.__ppg!;
+		p.spawnCircle("spring-a", 0, -400, 20);
+		p.spawnCircle("spring-b", 120, -400, 20);
+		p.placeJoint(
+			"spring",
+			"spring",
+			"spring-a",
+			"spring-b",
+			0,
+			-400,
+			120,
+			-400,
+		);
+	});
+	await page.locator('[data-tool="select"]').click();
+	const point = await toScreen(page, 0, -400);
+	await page.mouse.click(point.x, point.y);
+	const panel = page.locator(".joint-panel");
+	await expect(panel.locator("[data-spring-stiff-range]")).toBeVisible();
+	const number = panel.locator("[data-spring-stiff]");
+	const range = panel.locator("[data-spring-stiff-range]");
+	await range.fill("250");
+	await range.dispatchEvent("change");
+	await expect(number).toHaveValue("250");
+	await expect
+		.poll(() =>
+			page.evaluate(() => {
+				const params = window.__ppg!.joint("spring")?.params;
+				return params?.kind === "spring" ? params.stiffness : -1;
+			}),
+		)
+		.toBe(250);
+});

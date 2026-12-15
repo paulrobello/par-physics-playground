@@ -11,8 +11,8 @@ import type { PhysicsWorld } from "./world";
 const TOOL_HELP: Record<ToolId, string> = {
 	select:
 		"Click: select · drag: move · R + vertical drag: rotate · Shift+click: multi-select · Del: delete · Ctrl+D: duplicate",
-	box: "Drag to draw a box",
-	circle: "Drag to draw a circle",
+	box: "Click to place a box or drag to size it · V to edit",
+	circle: "Click to place a circle or drag to size it · V to edit",
 	polygon:
 		"Click to place vertices · click the first vertex or press Enter to close · Escape cancels",
 	line: "Drag (or click twice) to draw a beam · hold Shift to snap the angle to 45°",
@@ -24,18 +24,62 @@ const TOOL_HELP: Record<ToolId, string> = {
 		"Click a body to mount the thruster, then drag to aim; release commits the direction",
 };
 
-const JOINT_HELP: Record<string, string> = {
-	pin: "Pin: click body A, then body B (or empty space) — both spin freely about the shared pivot",
-	weld: "Weld: click body A, then body B (or empty space) — the pair moves as one rigid unit",
-	rod: "Rod: click body A, then body B — the pair keeps an exact distance",
-	slider: "Slider: click body A, then body B — the pair slides along one axis",
-	spring:
-		"Spring: click body A, then body B — a spring pulls the pair together",
-	motor: "Motor: click body A, then body B — a driven axle between the pair",
-	rope: "Rope: drag a stroke from one body to another — it chains rope segments",
-	pulley:
-		"Pulley: click body A, then body B, then anywhere for the fixed wheel point",
-};
+function placementHelp(s: ToolSession): string {
+	const kind = s.jointKind;
+	const armed = s.phaseKind === "joint-arming";
+	if (s.phaseKind === "joint-wheel")
+		return "Pulley · Click to place the fixed wheel · Esc cancels";
+	if (kind === "rope")
+		return s.phaseKind === "rope-end"
+			? "Rope · Click the other end on a shape or in space · Shift snaps direction · Esc cancels"
+			: "Rope · Click both ends for a straight rope or drag a curved path";
+	if (kind === "pulley")
+		return armed
+			? "Pulley · Choose a second shape, then place the wheel · Esc cancels"
+			: "Pulley · Connect two shapes, then click to place the wheel";
+	if (kind === "rack")
+		return armed
+			? "Rack · Choose a box or line · Esc cancels"
+			: "Rack · Connect a circle to a box or line";
+	const name = kind.charAt(0).toUpperCase() + kind.slice(1);
+	if (kind === "gear" || kind === "belt")
+		return (
+			name +
+			(armed
+				? " · Choose another circle · Esc cancels"
+				: " · Connect two circles by dragging or clicking each one")
+		);
+	if (s.snapJoin)
+		return (
+			name +
+			(armed
+				? " · Pick the point to move onto the first anchor · Esc cancels"
+				: " · Snap join · Start on the target, then pick the shape to move")
+		);
+	return (
+		name +
+		(armed
+			? " · Finish on another shape or in empty space for a fixed anchor · Esc cancels"
+			: " · Drag between shapes or click each end · Shift+click joins a stack")
+	);
+}
+
+function toolHelp(s: ToolSession, world: PhysicsWorld): string {
+	if (s.tool === "joint") return placementHelp(s);
+	if (s.phaseKind === "drawing") {
+		const p = s.preview();
+		if (p?.kind === "rect")
+			return `Box · ${+(2 * p.halfWidth).toFixed(2)} × ${+(2 * p.halfHeight).toFixed(2)} · Release to place`;
+		if (p?.kind === "circle")
+			return `Circle · Diameter ${+(2 * p.radius).toFixed(2)} · Release to place`;
+	}
+	if (s.tool === "select" && s.selectedIds.size) {
+		for (const id of s.selectedIds)
+			if (world.bodies.has(id))
+				return "Drag to move · Shift locks direction · Drag a corner to resize or the ring to rotate";
+	}
+	return TOOL_HELP[s.tool];
+}
 
 export interface StatusBarDeps {
 	/** The footer element hosting the bar (#status-bar). */
@@ -85,27 +129,7 @@ export function attachStatusBar(deps: StatusBarDeps): StatusBar {
 	const prev = { ...counts };
 
 	const frame = (dt: number): void => {
-		// Tool help: joint tool narrows to the active placement kind; the
-		// shared modifier hints ride along (Shift ties the stack; the Snap-Join
-		// toggle redirects the second click).
-		const tool = deps.session.tool;
-		const jointHelp = tool === "joint";
-		const base = jointHelp
-			? (JOINT_HELP[deps.session.jointKind] ?? JOINT_HELP.pin ?? "")
-			: (TOOL_HELP[tool] ?? "");
-		// Shift chains and Snap-Join apply to the two-click kinds only —
-		// rope is a stroke and pulley has its own third-click flow — so the
-		// hints stay honest about what the active kind does.
-		const modesOk = jointHelp
-			? deps.session.jointKind !== "rope" && deps.session.jointKind !== "pulley"
-			: false;
-		const help = jointHelp
-			? `${base}${modesOk ? " · Shift+click ties every stacked body" : ""}${
-					modesOk && deps.session.snapJoin
-						? " · SNAP-JOIN: 1st click target, 2nd body snaps to it"
-						: ""
-				}`
-			: base;
+		const help = toolHelp(deps.session, deps.world);
 		if (help !== lastHelp) {
 			helpEl.textContent = help;
 			lastHelp = help;

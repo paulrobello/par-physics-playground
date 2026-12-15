@@ -102,7 +102,7 @@
 			</button>
 			<nav id="tool-rail" aria-label="Tools">
 				<span class="rail-title">Tools</span>
-				<label class="tool-btn" for="ppg-tool-select" data-tool="select" data-tip="Select (V)"><input id="ppg-tool-select" aria-label="Select" type="radio" name="tool" value="select" checked>
+				<label class="tool-btn" for="ppg-tool-select" data-tool="select" data-tip="Select (V) — drag to move, pull corners to resize, drag the ring to rotate"><input id="ppg-tool-select" aria-label="Select" type="radio" name="tool" value="select" checked>
 					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l9 6-4 1-2 4z" fill="currentColor"/></svg><span class="tool-name">Select</span><kbd aria-hidden="true">V</kbd>
 				</label>
 				<label class="tool-btn" for="ppg-tool-snap" data-tool="snap" data-tip="Snap (N) — click a body, then a target; centers align. Alt+click picks a stacked body underneath"><input id="ppg-tool-snap" aria-label="Snap" type="radio" name="tool" value="snap">
@@ -133,40 +133,40 @@
 				</label>
 				<span class="joint-kinds" data-joint-kinds hidden>
 					<label class="tool-btn" for="ppg-joint-kind-pin" data-joint-kind="pin" data-tip="Pin joint — free rotation about the shared pivot"><input id="ppg-joint-kind-pin" aria-label="Pin joint" type="radio" name="joint-kind" value="pin" checked>
-						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg><span class="joint-name">Pin</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-weld" data-joint-kind="weld" data-tip="Weld joint — the pair moves as one rigid unit"><input id="ppg-joint-kind-weld" aria-label="Weld joint" type="radio" name="joint-kind" value="weld">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="joint-name">Weld</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-rod" data-joint-kind="rod" data-tip="Rod joint — the pair keeps an exact distance"><input id="ppg-joint-kind-rod" aria-label="Rod joint" type="radio" name="joint-kind" value="rod">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/></svg><span class="joint-name">Rod</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-slider" data-joint-kind="slider" data-tip="Slider joint — translation along one axis within limits"><input id="ppg-joint-kind-slider" aria-label="Slider joint" type="radio" name="joint-kind" value="slider">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="2" fill="currentColor"/><path d="M4 4v8M12 4v8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="2" fill="currentColor"/><path d="M4 4v8M12 4v8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="joint-name">Slider</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-motor" data-joint-kind="motor" data-tip="Motor joint — powered rotation at a target speed"><input id="ppg-joint-kind-motor" aria-label="Motor joint" type="radio" name="joint-kind" value="motor">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><path d="M11.6 5.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><path d="M11.6 5.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="joint-name">Motor</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-spring" data-joint-kind="spring" data-tip="Spring joint — damped oscillation between two anchors"><input id="ppg-joint-kind-spring" aria-label="Spring joint" type="radio" name="joint-kind" value="spring">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h1.5l1-2.5L7.5 10.5l2-5 1.5 2.5H13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h1.5l1-2.5L7.5 10.5l2-5 1.5 2.5H13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="joint-name">Spring</span>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-rope" data-joint-kind="rope" data-tip="Rope — draw a stroke; Shift snaps direction"><input id="ppg-joint-kind-rope" aria-label="Rope" type="radio" name="joint-kind" value="rope">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5q2.5-5 5.5-2.5t5.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+					<label class="tool-btn" for="ppg-joint-kind-rope" data-joint-kind="rope" data-tip="Rope — click both ends or drag a path. Shift snaps direction"><input id="ppg-joint-kind-rope" aria-label="Rope" type="radio" name="joint-kind" value="rope">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5q2.5-5 5.5-2.5t5.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="joint-name">Rope</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-pulley" data-joint-kind="pulley" data-tip="Pulley — two clicks on bodies, a third click sets the fixed wheel"><input id="ppg-joint-kind-pulley" aria-label="Pulley" type="radio" name="joint-kind" value="pulley">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.2 13.5L6.8 7.2M11.8 13.5L9.2 7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.2 13.5L6.8 7.2M11.8 13.5L9.2 7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="joint-name">Pulley</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-gear" data-joint-kind="gear" data-tip="Gear — connect two circles, opposite spins at their radius ratio"><input id="ppg-joint-kind-gear" aria-label="Gear" type="radio" name="joint-kind" value="gear">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v2l2 1 2-1 1 3-2 1v2l2 1-2 3-2-1-2 1v1H6v-2l-2-1-2 1-1-3 2-1V7L1 6l2-3 2 1 1-2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v2l2 1 2-1 1 3-2 1v2l2 1-2 3-2-1-2 1v1H6v-2l-2-1-2 1-1-3 2-1V7L1 6l2-3 2 1 1-2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor"/></svg><span class="joint-name">Gear</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-belt" data-joint-kind="belt" data-tip="Belt — connect two circles, same-direction drive at their radius ratio"><input id="ppg-joint-kind-belt" aria-label="Belt" type="radio" name="joint-kind" value="belt">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4h8a4 4 0 0 1 0 8H4a4 4 0 0 1 0-8Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4h8a4 4 0 0 1 0 8H4a4 4 0 0 1 0-8Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/></svg><span class="joint-name">Belt</span>
 					</label>
 					<label class="tool-btn" for="ppg-joint-kind-rack" data-joint-kind="rack" data-tip="Rack &amp; pinion — a circle pinion drives a rack (box or line) along its long axis"><input id="ppg-joint-kind-rack" aria-label="Rack &amp; pinion" type="radio" name="joint-kind" value="rack">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 12.5h11M4.5 11v3M8 11v3M11.5 11v3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 12.5h11M4.5 11v3M8 11v3M11.5 11v3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span class="joint-name">Rack</span>
 					</label>
-					<label class="tool-btn" for="ppg-joint-snap-join" data-joint-snap-join data-tip="Snap join — first click picks the target; the second body snaps its center onto the target's center, then the joint applies there"><input id="ppg-joint-snap-join" aria-label="Snap join" type="checkbox">
-						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5v4a3.5 3.5 0 0 1-7 0v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3 2.5h3M10 2.5h3M8 10v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="14" r="1.2" fill="currentColor"/></svg>
+					<label class="tool-btn" for="ppg-joint-snap-join" data-joint-snap-join data-tip="Snap join — first click picks the target; the second body moves to align the two picked points, then the joint applies there"><input id="ppg-joint-snap-join" aria-label="Snap join" type="checkbox">
+						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5v4a3.5 3.5 0 0 1-7 0v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3 2.5h3M10 2.5h3M8 10v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="14" r="1.2" fill="currentColor"/></svg><span class="joint-name">Snap join</span>
 					</label>
 				</span>
 				<label class="tool-btn" for="ppg-tool-thruster" data-tool="thruster" data-tip="Thruster (H)"><input id="ppg-tool-thruster" aria-label="Thruster" type="radio" name="tool" value="thruster">

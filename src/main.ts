@@ -18,6 +18,7 @@ import { markDemoSceneSeen, shouldLoadDemoScene } from "./lib/first-run";
 import {
 	accumulateShapeBounds,
 	type GizmoGeom,
+	gizmoHitTest,
 	resetBoundsAcc,
 } from "./lib/gizmo";
 import {
@@ -607,6 +608,9 @@ void (async () => {
 			if (session?.hoverId === id) session.hoverId = undefined;
 		},
 		isStaticSpawn: () => session?.staticMode ?? false,
+		onShapesCreated: (ids) => {
+			if (session) session.selectedIds = new Set(ids);
+		},
 		// Active material for new shapes (D20): the panel sets it; read per spawn.
 		activeMaterialId: () => activeMaterialId,
 		// Angle snap (draw options): the rotate gesture reads it per move.
@@ -641,10 +645,12 @@ void (async () => {
 	session = new ToolSession(
 		events,
 		(wx, wy) =>
-			pickJoint(listPickableJoints(), wx, wy, camera.zoom) ??
-			pickThruster(listPickableThrusters(), wx, wy, camera.zoom) ??
-			pickLabel(listPickableLabels(), wx, wy, camera.zoom) ??
-			pickBody(listPickableBodies(), wx, wy),
+			session?.tool === "joint"
+				? pickBody(listPickableBodies(), wx, wy)
+				: (pickJoint(listPickableJoints(), wx, wy, camera.zoom) ??
+					pickThruster(listPickableThrusters(), wx, wy, camera.zoom) ??
+					pickLabel(listPickableLabels(), wx, wy, camera.zoom) ??
+					pickBody(listPickableBodies(), wx, wy)),
 		(rect) =>
 			bodiesInRect([...listPickableBodies(), ...listPickableLabels()], rect),
 	);
@@ -661,6 +667,15 @@ void (async () => {
 		camera,
 		session,
 		undo: undoStack,
+		selectionCursor: (x, y, modified) => {
+			const g = modified ? null : selectionGizmo(camera.zoom);
+			const hit = g && gizmoHitTest(g, x, y);
+			if (hit?.kind === "corner")
+				return hit.index % 2 === 0 ? "nwse-resize" : "nesw-resize";
+			if (hit?.kind === "rotate") return "crosshair";
+			if (!session?.hoverId) return "";
+			return w.bodies.has(session.hoverId) ? "move" : "pointer";
+		},
 		// Double-click re-enters a placed label's inline text edit (the panel
 		// then shows its properties; the edit commits on Enter/Escape/click).
 		onLabelDoubleClick: (wx, wy) => {
@@ -672,7 +687,17 @@ void (async () => {
 			s.beginTextEditing(hit, label.x, label.y, label.text);
 			return true;
 		},
-		onToolChange: (tool) => save({ tool }),
+		onToolChange: (tool) => {
+			save({ tool });
+			if (tool === "joint")
+				toolbar
+					.querySelector("[data-joint-kinds]")
+					?.scrollIntoView({ block: "nearest" });
+			else
+				toolbar
+					.querySelector(".active[data-tool]")
+					?.scrollIntoView({ block: "nearest" });
+		},
 		onStaticModeChange: (on) => save({ staticMode: on }),
 	});
 	// Debug mode must pause the clock BEFORE the sim controls attach, so the
@@ -910,6 +935,11 @@ void (async () => {
 		undo: undoStack,
 		isPaused: () => clock?.isPaused ?? false,
 	});
+	for (const panel of contextPanel.querySelectorAll(
+		".rotate-panel, .joint-panel, .label-panel",
+	)) {
+		contextPanel.prepend(panel);
+	}
 	clock = simClock;
 	// Demo-boot camera fit LAST: every panel is attached and the demo (if
 	// any) restored; two rAFs guarantee the settled layout is measured.

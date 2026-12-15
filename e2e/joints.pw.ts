@@ -122,6 +122,42 @@ test("joint tool two-click flow places a pin; panel, undo, and delete cascade fo
 	expect(worldPin.anchor?.anchorB).toEqual({ x: 420, y: -140 });
 });
 
+test("joint drag attaches a spring on release without first-click creation", async ({
+	page,
+}) => {
+	await page.goto("/?debug=1");
+	await page.waitForFunction(() => window.__ppg !== undefined);
+	const stage = await page.locator("#stage").boundingBox();
+	if (!stage) throw new Error("stage missing");
+	const cam = await page.evaluate(() => window.__ppg?.cameraState());
+	if (!cam) throw new Error("camera missing");
+	const toScreen = (wx: number, wy: number) => ({
+		x: stage.x + wx * cam.zoom + cam.offsetX,
+		y: stage.y + wy * cam.zoom + cam.offsetY,
+	});
+	await page.evaluate(() => {
+		window.__ppg?.spawnBox("drag-a", 140, -140, 30, 30);
+		window.__ppg?.spawnBox("drag-b", 420, -140, 30, 30);
+	});
+	await page.click('[data-tool="joint"]');
+	await page.click('[data-joint-kind="spring"]');
+	const a = toScreen(140, -140);
+	const b = toScreen(420, -140);
+	await page.mouse.click(a.x, a.y);
+	expect(await page.evaluate(() => window.__ppg?.jointIds() ?? [])).toEqual([]);
+	await page.keyboard.press("Escape");
+	await page.mouse.move(a.x, a.y);
+	await page.mouse.down();
+	await page.mouse.move(b.x, b.y, { steps: 8 });
+	await page.mouse.up();
+	const placed = await page.evaluate(() => ({
+		ids: window.__ppg?.jointIds() ?? [],
+		kind: window.__ppg?.joint("joint-1")?.params.kind,
+	}));
+	expect(placed.ids).toEqual(["joint-1"]);
+	expect(placed.kind).toBe("spring");
+});
+
 test("welded pair moves rigidly; rod keeps exact distance; slider translates on-axis", async ({
 	page,
 }) => {
@@ -485,4 +521,43 @@ test("rope caps reject excess placement visibly; the joint tool draws a rope str
 	);
 	expect(perChain).toBeNull();
 	await expect(page.locator("#ppg-notice")).toContainText("128 segments");
+});
+
+test("straight ropes capture shapes under existing pins and undo as one action", async ({
+	page,
+}) => {
+	await page.goto("/?debug=1");
+	await page.waitForFunction(() => window.__ppg !== undefined);
+	const stage = await page.locator("#stage").boundingBox();
+	if (!stage) throw new Error("Missing canvas");
+	const cam = await page.evaluate(() => {
+		const p = window.__ppg!;
+		p.spawnBox("left", 130, -150, 15, 15);
+		p.spawnBox("right", 250, -150, 15, 15);
+		p.placePin("existing", "left", null, 130, -150);
+		return p.cameraState();
+	});
+	const y = stage.y + cam.offsetY - 150 * cam.zoom;
+	const x = stage.x + cam.offsetX + 130 * cam.zoom;
+	await page.keyboard.press("j");
+	await page.locator('[data-joint-kind="rope"]').click();
+	await expect(page.locator("#ppg-joint-snap-join")).toBeDisabled();
+	await page.mouse.click(x, y);
+	await expect(page.locator("#status-help")).toContainText("other end");
+	await page.keyboard.press("Escape");
+	await page.mouse.click(x, y);
+	await page.mouse.click(x + 120 * cam.zoom, y);
+	const captures = await page.evaluate(() => {
+		const p = window.__ppg!;
+		return p
+			.jointIds()
+			.map((id) => p.joint(id))
+			.filter((j) => j?.params.kind === "pin" && j.id !== "existing")
+			.map((j) => j?.bodyB);
+	});
+	expect(captures.sort()).toEqual(["left", "right"]);
+	await page.keyboard.press("Control+z");
+	expect(await page.evaluate(() => window.__ppg?.jointIds())).toEqual([
+		"existing",
+	]);
 });

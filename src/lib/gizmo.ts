@@ -69,9 +69,7 @@ export function gizmoCenterY(g: GizmoGeom): number {
 }
 
 /**
- * Handle under the world point, ring first then corners (no overlap at any
- * zoom — the ring floats a pad above the top edge). Hit radii are
- * screen-constant (world radius = px / zoom), matching the drawn handle sizes.
+ * Keep the center draggable even when the handle hit regions overlap.
  */
 export function gizmoHitTest(
 	g: GizmoGeom,
@@ -79,15 +77,29 @@ export function gizmoHitTest(
 	wy: number,
 ): GizmoHit | undefined {
 	const r = GIZMO_HIT_RADIUS_PX / g.zoom;
+	const cx = wx - gizmoCenterX(g);
+	const cy = wy - gizmoCenterY(g);
+	const centerRadius = Math.min(
+		5 / g.zoom,
+		Math.hypot(g.maxX - g.minX, g.maxY - g.minY) / 4,
+	);
+	if (cx * cx + cy * cy < centerRadius * centerRadius) return undefined;
 	const dx = wx - gizmoRingX(g);
 	const dy = wy - gizmoRingY(g);
-	if (dx * dx + dy * dy <= r * r) return { kind: "rotate" };
+	const ringDistance = dx * dx + dy * dy;
+	let best = Math.min(r * r, ringDistance);
+	let corner = -1;
 	for (let i = 0; i < 4; i++) {
-		const dx = wx - gizmoCornerX(g, i);
-		const dy = wy - gizmoCornerY(g, i);
-		if (dx * dx + dy * dy <= r * r) return { kind: "corner", index: i };
+		const x = wx - gizmoCornerX(g, i);
+		const y = wy - gizmoCornerY(g, i);
+		const d = x * x + y * y;
+		if (d <= best) {
+			best = d;
+			corner = i;
+		}
 	}
-	return undefined;
+	if (corner >= 0) return { kind: "corner", index: corner };
+	return ringDistance <= r * r ? { kind: "rotate" } : undefined;
 }
 
 /**

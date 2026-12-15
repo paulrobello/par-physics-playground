@@ -1113,7 +1113,8 @@ type Phase =
 			 */
 			readonly kind: "rope-draw";
 			readonly stroke: FreehandStrokeBuilder;
-	  };
+	  }
+	| { kind: "rope-end"; start: Vec2; end: Vec2 };
 
 /**
  * Tool state machine. Feed it world-space pointer events; it emits spawn,
@@ -1164,6 +1165,9 @@ export class ToolSession {
 	 * from it via {@link makePlacedJoint}. Default pin (the T1 behavior).
 	 */
 	jointKind: PlaceableJointKind = "pin";
+	get phaseKind(): Phase["kind"] {
+		return this.phase.kind;
+	}
 
 	/**
 	 * Snap-Join mode (Paul, 2026-10-25): the joint tool's FIRST click IS the
@@ -1348,6 +1352,8 @@ export class ToolSession {
 				angle: Math.atan2(dy, dx),
 			};
 		}
+		if (this.phase.kind === "rope-end")
+			return { kind: "stroke", points: [this.phase.start, this.phase.end] };
 		if (this.phase.kind === "rope-draw") {
 			return { kind: "stroke", points: this.phase.stroke.points };
 		}
@@ -1554,6 +1560,17 @@ export class ToolSession {
 		);
 	}
 
+	private finishRope(points: readonly Vec2[]): void {
+		this.phase = { kind: "idle" };
+		const first = points[0] as Vec2;
+		const last = points[points.length - 1] as Vec2;
+		this.events.onSpawnRope?.({
+			points,
+			captureA: this.pick(first.x, first.y),
+			captureB: this.pick(last.x, last.y),
+		});
+	}
+
 	pointerDown(
 		wx: number,
 		wy: number,
@@ -1565,6 +1582,16 @@ export class ToolSession {
 		// (the click itself is not consumed — with the text tool it starts the
 		// next label, with any other tool it draws/selects).
 		if (this.phase.kind === "text-editing") this.commitText();
+		if (this.phase.kind === "rope-end") {
+			const { start } = this.phase;
+			this.finishRope([
+				start,
+				mods.shift
+					? constrainSegment(start.x, start.y, wx, wy)
+					: { x: wx, y: wy },
+			]);
+			return;
+		}
 		if (this.phase.kind === "line-drawing") {
 			// Two-click mode: this press is the segment's far end → commit.
 			const { startX, startY, shift } = this.phase;
@@ -1778,8 +1805,7 @@ export class ToolSession {
 		if (this.phase.kind !== "idle") return;
 		if (this.tool !== "select") this.events.onBeginAction?.();
 		if (this.tool === "joint") {
-			// Rope placement (P4-T4): a freehand stroke, not a two-click attach —
-			// the release converts the stroke into a segment chain (D18).
+			// A tap starts a straight rope. Dragging records a freehand path.
 			if (this.jointKind === "rope") {
 				const stroke = new FreehandStrokeBuilder();
 				stroke.add(wx, wy);
@@ -2094,6 +2120,13 @@ export class ToolSession {
 			this.phase = { ...this.phase, curX: wx, curY: wy };
 			return;
 		}
+		if (this.phase.kind === "rope-end") {
+			const { start } = this.phase;
+			this.phase.end = mods.shift
+				? constrainSegment(start.x, start.y, wx, wy)
+				: { x: wx, y: wy };
+			return;
+		}
 		if (this.phase.kind === "rope-draw") {
 			// Shift angle-snaps the new sample to horizontal/vertical/45° from
 			// the LAST captured point (line-run pattern); plain moves append.
@@ -2198,8 +2231,17 @@ export class ToolSession {
 		}
 	}
 
-	pointerUp(zoom?: number): void {
+	pointerUp(zoom?: number, release?: Vec2): void {
 		if (zoom !== undefined) this.lastZoom = zoom;
+		if (this.phase.kind === "joint-arming" && release) {
+			const { anchorX, anchorY } = this.phase;
+			if (
+				Math.hypot(release.x - anchorX, release.y - anchorY) * this.lastZoom >
+				8
+			)
+				this.pointerDown(release.x, release.y, {}, zoom);
+			return;
+		}
 		if (this.phase.kind === "thruster-aim") {
 			const { id, anchorX, anchorY, aimX, aimY } = this.phase;
 			this.phase = { kind: "idle" };
@@ -2216,20 +2258,10 @@ export class ToolSession {
 		}
 		if (this.phase.kind === "rope-draw") {
 			const points = this.phase.stroke.points;
-			this.phase = { kind: "idle" };
 			if (points.length < 2) {
-				// A click without a stroke: no chain to place — drop the gesture
-				// snapshot the press took.
-				this.events.onCancelAction?.();
-				return;
-			}
-			const first = points[0] as Vec2;
-			const last = points[points.length - 1] as Vec2;
-			this.events.onSpawnRope?.({
-				points,
-				captureA: this.pick(first.x, first.y),
-				captureB: this.pick(last.x, last.y),
-			});
+				const start = points[0] as Vec2;
+				this.phase = { kind: "rope-end", start, end: start };
+			} else this.finishRope(points);
 			return;
 		}
 		if (this.phase.kind === "freehand") {

@@ -9,6 +9,8 @@ import { expect, test } from "@playwright/test";
 test("draw tools place bodies that settle; select-drag moves and releases", async ({
 	page,
 }) => {
+	// The second gesture reaches world x=925 with both side panels open.
+	await page.setViewportSize({ width: 1440, height: 720 });
 	await page.goto("/?debug=1");
 	await page.waitForFunction(() => window.__ppg !== undefined);
 

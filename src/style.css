@@ -84,7 +84,7 @@ output {
 #app {
 	display: grid;
 	background: var(--panel-bg);
-	--rail: 154px;
+	--rail: 174px;
 	--inspector: 280px;
 	grid-template-columns: var(--rail) minmax(0, 1fr) var(--inspector);
 	grid-template-rows: 96px minmax(0, 1fr) 32px;
@@ -538,8 +538,8 @@ input[type="range"]:hover::-moz-range-thumb {
 .joint-kinds {
 	display: grid;
 	grid-template-columns: repeat(3, 1fr);
-	gap: 3px;
-	padding: 4px;
+	gap: 2px;
+	padding: 3px;
 	background: var(--canvas-bg);
 	border-radius: 8px;
 }
@@ -548,8 +548,27 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .joint-kinds .tool-btn {
-	width: 36px;
-	height: 36px;
+	width: 46px;
+	height: 46px;
+	flex-direction: column;
+	gap: 3px;
+	font: 500 11px system-ui;
+}
+#tool-rail {
+	scrollbar-color: var(--border-strong) transparent;
+}
+
+.joint-name {
+	white-space: nowrap;
+	letter-spacing: -0.02em;
+}
+@media (max-width: 1100px) {
+	.joint-kinds .tool-btn {
+		width: 40px;
+	}
+	.joint-name {
+		font-size: 10px;
+	}
 }
 
 .tool-btn.active,
@@ -969,9 +988,27 @@ input[type="range"]:hover::-moz-range-thumb {
 .joint-panel,
 .label-panel,
 .rotate-panel {
-	padding: 16px 0 0;
-	border-top: 1px solid var(--panel-border);
-	margin-top: 16px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid var(--panel-border);
+	margin-bottom: 14px;
+}
+.transform-fields {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 8px;
+}
+.transform-fields input {
+	min-width: 0;
+	font-variant-numeric: tabular-nums;
+}
+.transform-hint {
+	margin: 10px 0 0;
+	color: var(--hud-text-secondary);
+	font-size: 12px;
+	line-height: 1.45;
+}
+.transform-fields [hidden] {
+	display: none;
 }
 .label-panel select {
 	padding: 4px 6px;
@@ -1387,7 +1424,7 @@ input[type="range"]:hover::-moz-range-thumb {
 		top: 42px;
 	}
 }
-@media (max-width: 1320px) {
+@media (max-width: 1100px) {
 	#app {
 		--rail: 54px;
 	}
@@ -1450,4 +1487,27 @@ input[type="range"]:hover::-moz-range-thumb {
 .tool-btn:has(input:focus-visible) {
 	outline: 2px solid var(--accent-hover);
 	outline-offset: 1px;
+}
+
+.joint-adjust {
+	grid-column: 1 / -1;
+	grid-template-columns: minmax(0, 1fr) 88px;
+	align-items: center;
+	column-gap: 10px;
+}
+.joint-adjust input[type="range"] {
+	grid-column: 1;
+	width: 100%;
+	margin: 0;
+}
+.joint-adjust input[type="number"]:not([type="range"]) {
+	grid-column: 2;
+	min-width: 0;
+}
+
+[data-joint-snap-join]:has(:disabled) {
+	opacity: 0.45;
+}
+[data-joint-snap-join] input:disabled {
+	cursor: not-allowed;
 }

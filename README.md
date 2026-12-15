@@ -4,6 +4,12 @@ A 2D physics sandbox for the desktop browser: draw shapes into a panable world, 
 
 Read [`PRD.md`](PRD.md) for the product requirements and phased plan; per-phase implementation plans live in [`plans/`](plans/).
 
+## Editing shapes and attachments
+
+Pause with **P** for precise placement. Click to place a box or circle, or drag to set its size. The drawing tool stays active and the new shape is selected. Press **V** to move it, pull a corner to resize it, or drag the ring to rotate it. Hold **Shift** during a move to lock the direction. The inspector accepts exact positions, local dimensions and angles while paused.
+
+Press **J** and choose a joint. Drag between shapes or click the two endpoints. For a pulley, click once more to place the wheel. For a rope, click both ends for a straight span or draw a curved path. A rope endpoint in empty space stays fixed. **Esc** cancels placement. Use **V** to select an existing joint and edit its properties.
+
 ## Custom materials
 
 Open **Inspector → Materials → New material**. Choose a name, color and pattern, then use the sliders or enter exact values for density (0.01–100), friction and restitution (both 0–1). Restitution controls bounce. You can also make a material brittle, flammable or meltable.

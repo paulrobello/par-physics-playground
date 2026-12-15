@@ -346,6 +346,7 @@ export interface ToolEventsDeps {
 	recordAction?: () => void;
 	beginAction?: () => void;
 	cancelAction?: () => void;
+	onShapesCreated?: (ids: readonly DocumentId[]) => void;
 }
 
 /**
@@ -370,6 +371,7 @@ export function createToolEvents(
 		deps?.activeMaterialId ?? (() => MATERIAL_DEFAULT_ID);
 	const recordAction = deps?.recordAction ?? (() => {});
 	const beginAction = deps?.beginAction ?? (() => {});
+	const onShapesCreated = deps?.onShapesCreated ?? (() => {});
 	const events: ToolSessionEvents & {
 		activeJoint: DragJoint | null;
 		draggedId: DocumentId | undefined;
@@ -408,22 +410,20 @@ export function createToolEvents(
 		},
 		onSpawnBox({ cx, cy, halfWidth, halfHeight }) {
 			beginAction();
+			const id = freshBodyId();
 			world.spawnEntity({
-				...defaultBody(
-					freshBodyId(),
-					{ kind: "box", halfWidth, halfHeight },
-					cx,
-					cy,
-				),
+				...defaultBody(id, { kind: "box", halfWidth, halfHeight }, cx, cy),
 				isStatic: isStaticSpawn(),
 				materialId: activeMaterialId(),
 			});
 			recordAction();
+			onShapesCreated([id]);
 		},
 		onSpawnCircle({ cx, cy, radius }) {
 			beginAction();
+			const id = freshBodyId();
 			world.spawnCircle(
-				freshBodyId(),
+				id,
 				cx,
 				cy,
 				radius,
@@ -431,27 +431,24 @@ export function createToolEvents(
 				activeMaterialId(),
 			);
 			recordAction();
+			onShapesCreated([id]);
 		},
 		onSpawnPolygon(points) {
 			// Degenerate input (zero area) is dropped by the world: no body.
 			beginAction();
-			if (
-				world.spawnPolygon(
-					freshBodyId(),
-					points,
-					isStaticSpawn(),
-					activeMaterialId(),
-				)
-			)
+			const id = freshBodyId();
+			if (world.spawnPolygon(id, points, isStaticSpawn(), activeMaterialId())) {
 				recordAction();
-			else deps?.cancelAction?.();
+				onShapesCreated([id]);
+			} else deps?.cancelAction?.();
 		},
 		onSpawnLine({ cx, cy, rot, halfLength, halfWidth }) {
 			beginAction();
+			const id = freshBodyId();
 			// The beam is a thin rotated box — the box shape commit boundary.
 			world.spawnEntity({
 				...defaultBody(
-					freshBodyId(),
+					id,
 					{ kind: "box", halfWidth: halfLength, halfHeight: halfWidth },
 					cx,
 					cy,
@@ -461,9 +458,16 @@ export function createToolEvents(
 				materialId: activeMaterialId(),
 			});
 			recordAction();
+			onShapesCreated([id]);
 		},
 		onSpawnFreehand(result) {
 			beginAction();
+			const ids: DocumentId[] = [];
+			const nextId = (): DocumentId => {
+				const id = freshBodyId();
+				ids.push(id);
+				return id;
+			};
 			// Cleanup already happened in decideFreehand; commit per decision.
 			// Open strokes become a chain of independent beam segments (the beam
 			// precedent: thin rotated boxes); rope joints are P4, not here.
@@ -474,7 +478,7 @@ export function createToolEvents(
 			switch (result.kind) {
 				case "circle":
 					world.spawnCircle(
-						freshBodyId(),
+						nextId(),
 						result.cx,
 						result.cy,
 						result.radius,
@@ -485,7 +489,7 @@ export function createToolEvents(
 				case "rect":
 					world.spawnEntity({
 						...defaultBody(
-							freshBodyId(),
+							nextId(),
 							{
 								kind: "box",
 								halfWidth: result.halfWidth,
@@ -501,12 +505,7 @@ export function createToolEvents(
 					break;
 				case "polygon":
 					if (
-						!world.spawnPolygon(
-							freshBodyId(),
-							result.points,
-							isStatic,
-							materialId,
-						)
+						!world.spawnPolygon(nextId(), result.points, isStatic, materialId)
 					) {
 						deps?.cancelAction?.();
 						return;
@@ -526,7 +525,7 @@ export function createToolEvents(
 						const beam = beamFromSegment(ax, ay, bx, by);
 						world.spawnEntity({
 							...defaultBody(
-								freshBodyId(),
+								nextId(),
 								{
 									kind: "box",
 									halfWidth: isStatic
@@ -566,6 +565,7 @@ export function createToolEvents(
 			}
 			// Freehand shape-commit boundary (any decision that spawned).
 			recordAction();
+			onShapesCreated(ids);
 		},
 		onCreateLabel({ x, y }) {
 			beginAction();
@@ -965,6 +965,7 @@ export interface ToolControlsDeps {
 	 * absent, undo/redo buttons are rendered but permanently disabled.
 	 */
 	undo?: UndoStack;
+	selectionCursor?: (wx: number, wy: number, modified: boolean) => string;
 	/**
 	 * Double-click on a label (select tool): re-enter its inline text edit.
 	 * Implemented in main.ts (the pickable label list lives there); a miss
@@ -1105,7 +1106,16 @@ export function attachToolControls(deps: ToolControlsDeps): () => void {
 			const input = label.querySelector("input");
 			if (input) input.checked = active;
 		}
-		if (snapJoinInput) snapJoinInput.checked = session.snapJoin;
+		if (snapJoinInput) {
+			snapJoinInput.disabled = [
+				"gear",
+				"belt",
+				"rack",
+				"rope",
+				"pulley",
+			].includes(session.jointKind);
+			snapJoinInput.checked = !snapJoinInput.disabled && session.snapJoin;
+		}
 	}
 
 	const setToolAndSync = (tool: ToolId): void => {
@@ -1129,6 +1139,9 @@ export function attachToolControls(deps: ToolControlsDeps): () => void {
 		if (event.button !== 0) return;
 		pointerDownId = event.pointerId;
 		canvas.setPointerCapture(event.pointerId);
+		const focused = document.activeElement;
+		if (focused instanceof HTMLInputElement && focused.type === "number")
+			focused.blur();
 		event.preventDefault();
 		const p = worldFromEvent(event);
 		session.pointerDown(p.x, p.y, pointerMods(event), camera.zoom);
@@ -1137,6 +1150,17 @@ export function attachToolControls(deps: ToolControlsDeps): () => void {
 	const onPointerMove = (event: PointerEvent): void => {
 		const p = worldFromEvent(event);
 		session.pointerMove(p.x, p.y, { shift: event.shiftKey }, camera.zoom);
+		if (
+			session.tool === "select" &&
+			!event.buttons &&
+			canvas.style.cursor !== "grab" &&
+			deps.selectionCursor
+		)
+			canvas.style.cursor = deps.selectionCursor(
+				p.x,
+				p.y,
+				event.shiftKey || rotateHeld,
+			);
 	};
 
 	const onPointerUp = (event: PointerEvent): void => {
@@ -1145,7 +1169,8 @@ export function attachToolControls(deps: ToolControlsDeps): () => void {
 		if (canvas.hasPointerCapture(event.pointerId)) {
 			canvas.releasePointerCapture(event.pointerId);
 		}
-		session.pointerUp(camera.zoom);
+		const p = worldFromEvent(event);
+		session.pointerUp(camera.zoom, p);
 	};
 
 	// pointercancel must not commit the in-progress gesture: drop pointer

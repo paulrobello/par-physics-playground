@@ -37,6 +37,16 @@ describe("gizmo handle positions", () => {
 });
 
 describe("gizmoHitTest", () => {
+	test("tiny shapes keep a movable center and four distinct corners", () => {
+		const g = geom(-4, -4, 4, 4);
+		expect(gizmoHitTest(g, 0, 0)).toBeUndefined();
+		for (let i = 0; i < 4; i++)
+			expect(gizmoHitTest(g, gizmoCornerX(g, i), gizmoCornerY(g, i))).toEqual({
+				kind: "corner",
+				index: i,
+			});
+		expect(gizmoHitTest(g, 0, -12)).toEqual({ kind: "rotate" });
+	});
 	test("detects a corner within the screen-constant radius", () => {
 		const g = geom(-20, -10, 20, 10);
 		const at = (d: number): { x: number; y: number } => ({

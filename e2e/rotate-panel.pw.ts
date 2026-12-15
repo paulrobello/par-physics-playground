@@ -83,3 +83,58 @@ test("rotation field shows, edits, undoes, and tracks the selection", async ({
 	await expect(field).not.toHaveValue("");
 	await expect(field).not.toHaveValue(/^0(\.0)?$/);
 });
+
+test("a new shape stays editable while drawing and exact edits undo independently", async ({
+	page,
+}) => {
+	await page.goto("/?debug=1");
+	await page.waitForFunction(() => window.__ppg !== undefined);
+	const stage = page.locator("#stage");
+	const box = await stage.boundingBox();
+	if (!box) throw new Error("Missing canvas");
+	await page.locator('[data-tool="box"]').click();
+	await page.mouse.move(box.x + 100, box.y + 100);
+	await page.mouse.down();
+	await page.mouse.move(box.x + 200, box.y + 160);
+	await expect(page.locator("#status-help")).toContainText("100 × 60");
+	await page.mouse.up();
+	const id = await page.evaluate(() => window.__ppg?.selectedIds()[0]);
+	if (!id) throw new Error("Missing new selection");
+	await expect(page.locator("#ppg-tool-box")).toBeChecked();
+	const width = page.getByLabel("Width", { exact: true });
+	await expect(width).toHaveValue("100");
+	await width.fill("125.5");
+	await width.press("Enter");
+	const x = page.getByLabel("Position X");
+	await x.fill("230");
+	await x.press("Enter");
+	await expect
+		.poll(() => page.evaluate((id) => window.__ppg?.bodyPosition(id)?.x, id))
+		.toBeCloseTo(230);
+	await page.keyboard.press("Control+z");
+	await expect
+		.poll(() => page.evaluate((id) => window.__ppg?.bodyPosition(id)?.x, id))
+		.toBeCloseTo(150);
+	expect(
+		await page.evaluate((id) => window.__ppg?.bodyShape(id), id),
+	).toMatchObject({
+		kind: "box",
+		halfWidth: expect.closeTo(62.75, 8),
+		halfHeight: 30,
+	});
+	await page.keyboard.press("c");
+	await page.mouse.click(box.x + 330, box.y + 200);
+	const diameter = page.getByLabel("Diameter");
+	await expect(diameter).toBeVisible();
+	await diameter.fill("6");
+	await diameter.press("Enter");
+	await expect(diameter).toHaveValue("6");
+	await page.keyboard.press("v");
+	await page.mouse.move(box.x + 330, box.y + 200);
+	await expect(stage).toHaveCSS("cursor", "move");
+	await page.mouse.down();
+	await page.mouse.move(box.x + 400, box.y + 230, { steps: 5 });
+	await page.mouse.up();
+	await expect(x).toHaveValue("400");
+	await expect(diameter).toHaveValue("6");
+});
