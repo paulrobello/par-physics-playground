@@ -162,6 +162,13 @@ export function defaultBody(
 	};
 }
 
+interface StepEntities {
+	readonly thrusters: readonly ThrusterEntity[];
+	readonly pulleys: readonly JointEntity[];
+	readonly drives: readonly JointEntity[];
+	readonly racks: readonly JointEntity[];
+}
+
 /**
  * The document's entity set: insertion-ordered (spawn order drives draw order
  * and topmost-picking), keyed by document id. Bodies and labels share one
@@ -169,6 +176,36 @@ export function defaultBody(
  */
 export class SceneDocument {
 	private readonly entities = new Map<DocumentId, DocEntity>();
+	private tickGroups: StepEntities | undefined;
+
+	/** Solver passes must retain document order within each group, including
+	 * when an existing id changes kind without changing insertion position. */
+	stepEntities(): StepEntities {
+		if (this.tickGroups) return this.tickGroups;
+		const thrusters: ThrusterEntity[] = [];
+		const pulleys: JointEntity[] = [];
+		const drives: JointEntity[] = [];
+		const racks: JointEntity[] = [];
+		for (const e of this.entities.values()) {
+			if (e.kind === "thruster") thrusters.push(e);
+			if (e.kind !== "joint") continue;
+			switch (e.params.kind) {
+				case "pulley":
+					pulleys.push(e);
+					break;
+				case "gear":
+				case "belt":
+					drives.push(e);
+					break;
+				case "rack":
+					racks.push(e);
+					break;
+			}
+		}
+		this.tickGroups = { thrusters, pulleys, drives, racks };
+		return this.tickGroups;
+	}
+
 	/**
 	 * Material registry: the predefined palette seeded at construction, plus
 	 * user customs (P3-T2 editor). Bodies reference entries by `materialId`.
@@ -217,6 +254,7 @@ export class SceneDocument {
 	}
 
 	add(entity: DocEntity): void {
+		this.tickGroups = undefined;
 		this.entities.set(entity.id, entity);
 	}
 
@@ -225,6 +263,7 @@ export class SceneDocument {
 	}
 
 	remove(id: DocumentId): boolean {
+		this.tickGroups = undefined;
 		return this.entities.delete(id);
 	}
 
@@ -299,7 +338,7 @@ export class SceneDocument {
 	): boolean {
 		const entity = this.entities.get(id);
 		if (entity?.kind !== "thruster") return false;
-		this.entities.set(id, { ...entity, ...patch });
+		this.add({ ...entity, ...patch });
 		return true;
 	}
 
@@ -346,6 +385,7 @@ export class SceneDocument {
 	}
 
 	clear(): void {
+		this.tickGroups = undefined;
 		this.entities.clear();
 	}
 }

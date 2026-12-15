@@ -122,6 +122,7 @@ const RACK_COM_B = { x: 0, y: 0 };
 const RACK_VEL_B = { x: 0, y: 0 };
 const RACK_POINT_B = { x: 0, y: 0 };
 const RACK_IMPULSE = { x: 0, y: 0 };
+const CULL_POSITION = { x: 0, y: 0 };
 
 let nextFragmentId = 1;
 
@@ -364,11 +365,8 @@ export class PhysicsWorld {
 	): { x: number; y: number; rot: number } | undefined {
 		const body = this.bodies.get(id);
 		if (!body) return undefined;
-		return {
-			x: body.translation().x,
-			y: body.translation().y,
-			rot: body.rotation(),
-		};
+		const { x, y } = body.translation();
+		return { x, y, rot: body.rotation() };
 	}
 
 	/**
@@ -378,8 +376,8 @@ export class PhysicsWorld {
 	 * also torques the body (a mounted rocket turns it). Wakes the body: a
 	 * sleeping body would ignore the impulse.
 	 */
-	private applyThrusters(): void {
-		for (const thruster of this.doc.thrusters()) {
+	private applyThrusters(thrusters: readonly ThrusterEntity[]): void {
+		for (const thruster of thrusters) {
 			if (!thruster.on) continue;
 			// Burn duration (thruster.ts): a thruster with a limit stops once
 			// it has burned its seconds; the elapsed clock accumulates only on
@@ -611,7 +609,7 @@ export class PhysicsWorld {
 			// Fixed pulley (post-MVP): a DOC-ONLY constraint behind the PRD R6
 			// custom-constraint seam — no Rapier impulse joint exists for a rope
 			// routed over a fixed wheel point. The per-tick tension in
-			// {@link applyPulleyTension} does the constraining; the registry
+			// {@link applyPulleyTick} does the constraining; the registry
 			// entry stays absent and the removal cascade works through the
 			// document (removeJoint skips the missing impulse joint).
 			// Both DYNAMIC endpoints wake here (Rapier's
@@ -1415,8 +1413,8 @@ export class PhysicsWorld {
 	 * this frame. Per-tick work touches only active thruster paths (spec
 	 * perf rule).
 	 */
-	private applyThrusterHeat(): void {
-		for (const thruster of this.doc.thrusters()) {
+	private applyThrusterHeat(thrusters: readonly ThrusterEntity[]): void {
+		for (const thruster of thrusters) {
 			if (!this.thrusterFiring(thruster.id)) continue;
 			const mount = this.bodies.get(thruster.bodyId);
 			const pose = this.thrusterPose(thruster);
@@ -1545,11 +1543,7 @@ export class PhysicsWorld {
 	 * contribute nothing to K — no finite fake mass. A zero impulse is
 	 * skipped so a slack pulley never keeps its bodies awake.
 	 *
-	 * Bound field + {@link SceneDocument.eachJoint} + the PULLEY_* scratch
-	 * records: a tick allocates nothing, on the no-pulley path (kind check
-	 * only) and the steady-state pulley path alike. Anchor world positions
-	 * are inlined from localPointToWorld — the shared helper returns a fresh
-	 * Vec2, which the walk may not do.
+	 * Inline anchor transforms to avoid allocating a Vec2 per endpoint.
 	 */
 	private readonly applyPulleyTick = (e: JointEntity): void => {
 		if (e.params.kind !== "pulley") return;
@@ -1621,10 +1615,6 @@ export class PhysicsWorld {
 		PULLEY_IMPULSE.y = -uby * j;
 		bodyB.applyImpulseAtPoint(PULLEY_IMPULSE, PULLEY_POINT_B, true);
 	};
-
-	private applyPulleyTension(): void {
-		this.doc.eachJoint(this.applyPulleyTick);
-	}
 
 	/** Phase history is allocated at spawn, never in this fixed-tick walk. */
 	private readonly applyGearTick = (e: JointEntity): void => {
@@ -1732,17 +1722,18 @@ export class PhysicsWorld {
 	 * bookkeeping removes consumed bodies.
 	 */
 	step(): void {
-		this.applyThrusters();
-		this.applyPulleyTension();
-		this.doc.eachJoint(this.applyGearTick);
-		this.doc.eachJoint(this.applyRackTick);
-		this.world.step(this.contactEvents);
-		this.applyThrusterHeat();
-		if (this.brittleColliders.size > 0 || this.burning.size > 0)
-			this.processBrittleImpacts();
+		const groups = this.doc.stepEntities();
+		this.applyThrusters(groups.thrusters);
+		groups.pulleys.forEach(this.applyPulleyTick);
+		groups.drives.forEach(this.applyGearTick);
+		groups.racks.forEach(this.applyRackTick);
+		const contacts = this.brittleColliders.size > 0 || this.burning.size > 0;
+		this.world.step(contacts ? this.contactEvents : undefined);
+		if (this.heatColliders.size > 0) this.applyThrusterHeat(groups.thrusters);
+		if (contacts) this.processBrittleImpacts();
 		this.applyFireTicks();
 		for (const [id, body] of this.bodies) {
-			if (body.translation().y > KILL_THRESHOLD_Y) {
+			if (body.translation(CULL_POSITION).y > KILL_THRESHOLD_Y) {
 				this.removeBody(id);
 			}
 		}

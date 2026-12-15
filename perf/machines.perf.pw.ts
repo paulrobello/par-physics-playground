@@ -58,10 +58,10 @@ test("1000-body machine stress: 300+ rope beads + cart assemblies hold 45 fps", 
 	await spawnField(page, () => {
 		const ppg = window.__ppg;
 		if (!ppg) throw new Error("debug api missing");
-		// 620 loose mixed bodies across the field (same shape as the 500
+		// 630 loose mixed bodies across the field (same shape as the 500
 		// case, widened field).
 		const materials = ["ink", "wood", "stone", "metal", "rubber", "ice"];
-		for (let i = 0; i < 620; i++) {
+		for (let i = 0; i < 630; i++) {
 			const col = i % 10;
 			const row = Math.floor(i / 10);
 			const x = -198 + col * 44;
@@ -104,8 +104,8 @@ test("1000-body machine stress: 300+ rope beads + cart assemblies hold 45 fps", 
 			);
 		}
 
-		// 5 ropes at the 64-link per-chain cap hanging from static anchor
-		// beams, top end captured to the beam — 300 beads total (the D17
+		// 5 ropes of 61 beads each hanging from static anchor
+		// beams, top end captured to the beam — 305 beads total (the D17
 		// total guard was raised to 384 for exactly this workload).
 		let beads = 0;
 		for (let r = 0; r < 5; r++) {
@@ -119,7 +119,8 @@ test("1000-body machine stress: 300+ rope beads + cart assemblies hold 45 fps", 
 			if (!spawned) throw new Error(`rope ${r} refused (D17 bounds)`);
 			beads += spawned.segments.length;
 		}
-		if (beads < 300) throw new Error(`only ${beads} rope beads placed`);
+		if (beads !== 305 || ppg.bodyIds().length !== 1000)
+			throw new Error("Unexpected machine body count");
 	});
 	await page.evaluate(() => window.__ppg?.advanceTime(3_000));
 	const { stats, loadBefore, loadAfter } = await runGuarded(page);

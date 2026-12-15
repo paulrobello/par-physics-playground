@@ -13,10 +13,10 @@ and after every sample (per the load-guarded measurement rule).
 |---|---|---|---|---|
 | 200-box smoke | 200 | 0 | 120.0 | 6.82 → 7.56 |
 | 500 mixed typical | 500 (6 materials, boxes+circles, settled stack) | 0 | 119.9–120.0 | 7.56 → 7.28 |
-| 1000 machine stress | 1000 (620 loose + 60 cart bodies + 300 rope beads + 20 static beams) | 40 pins + 300 rope links | **50.3** | 9.89 → 8.71 |
+| Original machine stress | 990 (620 loose + 60 cart bodies + 305 rope beads + 5 static beams) | 50 pins + 300 rope links | **50.3** | 9.89 → 8.71 |
 
 Budgets: 60 fps at 500 typical (met at display cap), documented 45 fps floor
-at the 1000 stress case (met at 50.3 fps).
+for the 1000-body target. The original 990-body run measured 50.3 fps.
 
 ## What it took
 
@@ -50,10 +50,10 @@ window, p50/p95/max intervals reported per case:
 |---|---|---|---|---|
 | 200-box smoke | 119.8 | 8.3 ms | 9.9 ms | 18.2 ms |
 | 500 mixed typical | 120.0 | 8.3 ms | 9.7 ms | 10.4 ms |
-| 1000 machine stress | 120.0 | 8.3 ms | 9.8 ms | 10.3 ms |
+| Original 990-body machine stress | 120.0 | 8.3 ms | 9.8 ms | 10.3 ms |
 
 New tail gate: 200-box and 500-typical p95 ≤ 25 ms (2.5× a 60 Hz frame).
-The 1000-stress case runs at the display cap with a 9.8 ms p95 — up from
+The original 990-body case ran at the display cap with a 9.8 ms p95 — up from
 50.3 fps in the pre-qualification run; the allocation-free render iteration
 (each* walk, live-selection set, scratch Sets) removed the per-frame GC
 churn that case was paying.
@@ -102,3 +102,39 @@ Within-machine runs are bit-exact across fresh sessions (e2e
 sim-determinism.pw.ts). Determinism holds across sessions and machines at
 physical relevance; last-bit float divergence across CPU models is
 documented, not claimed away.
+
+## Fixed-step CPU comparison (2026-12-14)
+
+The original machine fixture at 4018db8 and c68a549 had five beams and
+five 61-bead ropes. Its historical frame rates above apply to 990 bodies.
+The current fixture adds ten loose bodies and checks the count at spawn.
+Both builds below used 630 loose bodies, 60 cart bodies, 305 beads, five
+beams and 350 joints for the stress case.
+
+Against a868cc0, mean time per physics tick fell from 1.739 to 1.686 ms
+for the 500-body pile (3.1% lower, three of five pairs faster) and from
+3.715 to 3.500 ms for the 1000-body machine (5.8% lower, five of five
+pairs faster). These are simulation timings only. Rendering and browser
+frame pacing are outside this measurement.
+
+Bun 1.4.5 on Linux x86-64, Rapier 0.21.0. Build fresh worlds from the
+two machines.perf.pw.ts spawn functions using the debug API. Advance each
+world 180 fixed ticks, then time ten blocks of 100 PhysicsWorld.step()
+calls, swapping which build runs first each block and each repetition.
+Check body and joint counts after each block. SHA-256 hashes of the ordered
+body positions, rotations, linear and angular velocities and sleep flags
+matched at all 100 comparisons. Load was checked at each block and both
+ends of every pair, with a limit of 15.
+
+| Bodies | Pair | Baseline ms / 1000 ticks | Updated ms / 1000 ticks | Load before | Load after | Peak load |
+|---|---|---|---|---|---|---|
+| 500 | 1 | 2006.88 | 2040.06 | 2.15 | 2.14 | 2.15 |
+| 1000 | 1 | 5021.37 | 4745.25 | 2.14 | 2.19 | 2.21 |
+| 500 | 2 | 2072.48 | 1909.00 | 2.19 | 2.18 | 2.19 |
+| 1000 | 2 | 3471.77 | 3219.75 | 2.18 | 2.24 | 2.24 |
+| 500 | 3 | 1502.67 | 1514.80 | 2.24 | 2.22 | 2.24 |
+| 1000 | 3 | 3484.18 | 3266.15 | 2.22 | 2.27 | 2.27 |
+| 500 | 4 | 1630.82 | 1488.65 | 2.27 | 2.27 | 2.27 |
+| 1000 | 4 | 3492.88 | 3193.50 | 2.27 | 2.63 | 2.63 |
+| 500 | 5 | 1481.04 | 1476.23 | 2.63 | 2.63 | 2.63 |
+| 1000 | 5 | 3107.06 | 3076.94 | 2.63 | 2.53 | 2.63 |

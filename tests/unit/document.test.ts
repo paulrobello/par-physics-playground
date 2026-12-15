@@ -6,6 +6,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { SceneDocument } from "../../src/lib/document";
+import { type JointParams, makeJoint } from "../../src/lib/joint";
 
 describe("SceneDocument each* iteration", () => {
 	test("eachJoint/eachThruster/eachLabel visit exactly their kind, in order", () => {
@@ -43,6 +44,12 @@ describe("SceneDocument each* iteration", () => {
 			on: true,
 		});
 
+		const groups = doc.stepEntities();
+		expect(groups.thrusters.map((t) => t.id)).toEqual(["t1"]);
+		expect(doc.stepEntities()).toBe(groups);
+		doc.updateThruster("t1", { on: false });
+		expect(doc.stepEntities().thrusters[0]?.on).toBe(false);
+
 		const jointIds: string[] = [];
 		doc.eachJoint((j) => jointIds.push(j.id));
 		expect(jointIds).toEqual(["j1"]);
@@ -60,5 +67,30 @@ describe("SceneDocument each* iteration", () => {
 		expect(doc.thrusters().map((t) => t.id)).toEqual(thrusterIds);
 		const labelEntities = doc.all().filter((e) => e.kind === "label");
 		expect(labelEntities.map((e) => e.id)).toEqual(labelIds);
+	});
+});
+
+test("step groups preserve drive order across joint replacements, deletion and reset", () => {
+	const doc = new SceneDocument();
+	const origin = { x: 0, y: 0, rot: 0 };
+	const add = (id: string, params: JointParams): void =>
+		doc.add(makeJoint(id, params, "a", "b", origin, origin, origin));
+	const drive = { ratio: 1, phaseA: 0, phaseB: 0 };
+	add("a", { kind: "pin" });
+	add("b", { kind: "belt", ...drive });
+	add("c", { kind: "gear", ...drive });
+	expect(doc.stepEntities().drives.map((j) => j.id)).toEqual(["b", "c"]);
+	add("a", { kind: "gear", ...drive });
+	expect(doc.stepEntities().drives.map((j) => j.id)).toEqual(["a", "b", "c"]);
+	add("b", { kind: "pulley", wheelX: 0, wheelY: 0, length: 10 });
+	expect(doc.stepEntities().pulleys.map((j) => j.id)).toEqual(["b"]);
+	doc.remove("a");
+	expect(doc.stepEntities().drives.map((j) => j.id)).toEqual(["c"]);
+	doc.clear();
+	expect(doc.stepEntities()).toEqual({
+		thrusters: [],
+		drives: [],
+		pulleys: [],
+		racks: [],
 	});
 });
