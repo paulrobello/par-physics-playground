@@ -3,12 +3,12 @@ name: Par Physics Playground
 description: Canvas2D rigid-body playground — clean dark editor HUD with precise, quiet chrome
 colors:
   canvas: "#111418"
-  surface: "#1b2028"
-  surface-raised: "#232b36"
-  border: "#2a323d"
+  surface: "#191f29"
+  surface-raised: "#263142"
+  border: "#303b4b"
   border-strong: "#3b475a"
   text: "#e6e9ee"
-  text-secondary: "#9aa4b5"
+  text-secondary: "#aab8cb"
   text-tertiary: "#6f7a8c"
   accent: "#4aa3ff"
   accent-hover: "#6db6ff"
@@ -71,8 +71,8 @@ components:
     backgroundColor: "{colors.surface-raised}"
     textColor: "{colors.text}"
   panel-heading:
-    textColor: "{colors.text-secondary}"
-    typography: "{typography.label}"
+    textColor: "{colors.text}"
+    typography: "{typography.title}"
 ---
 
 # Design System: Par Physics Playground
@@ -107,19 +107,17 @@ A near-monochrome blue-gray ramp with a single electric-blue accent.
 ### Neutral
 - **Stage Void** (#111418): the canvas and the deepest inset surfaces (text
   and color inputs inside panels).
-- **Panel Graphite** (#1b2028): top bar, tool rail, context panel backgrounds.
-- **Raised Slate** (#232b36): hover fills, the material editor card.
-- **Seam** (#2a323d): 1px panel seams and control borders at rest.
+- **Panel Graphite** (#191f29): top bar, tool rail, context panel backgrounds.
+- **Raised Slate** (#263142): hover fills, the material editor card.
+- **Seam** (#303b4b): 1px panel seams and control borders at rest.
 - **Seam Highlight** (#3b475a): control borders on hover.
 - **Instrument Text** (#e6e9ee): primary text and readouts.
-- **Secondary Text** (#9aa4b5): labels, hints, resting icons.
+- **Secondary Text** (#aab8cb): labels, hints, resting icons.
 - **Tertiary Text** (#6f7a8c): disabled chrome only — never reading text.
 - **Placeholder Text** (#8b96a5): input placeholder hints.
 
 ### Named Rules
-**The One Voice Rule.** Blue is used for state, never for decoration. If a
-blue pixel does not tell the user what is selected, armed, or focused, it is
-in the wrong place.
+**The One Voice Rule.** Reserve blue for playback, live values, selection, armed tools and focus.
 
 ## Typography
 
@@ -130,9 +128,8 @@ comes from weight (400/500/600) and case (uppercase micro-labels with wide
 tracking), never from size jumps.
 
 ### Hierarchy
-- **Title** (600, 13px, -0.01em): the top-bar product name only.
-- **Panel heading** (500, 11px, 0.06em tracking, uppercase): MATERIALS-style
-  section headers in the context panel.
+- **Panel title** (600, 13px, -0.01em) identifies each inspector section.
+- **Rail label** (600, 11px, uppercase) groups tools by task.
 - **Body** (400, 14px): panel rows, control labels at 12px.
 - **Numeric** (500, 12px, `font-variant-numeric: tabular-nums`): every slider
   output and readout. Values tick in place without reflow.
@@ -143,11 +140,13 @@ tracking), never from size jumps.
 
 ## Layout
 
-A fixed three-column editor chassis: 48px tool rail | fluid canvas stage |
-280px context panel, under a 40px top bar. Groups inside the top bar separate
-by 1px seam dividers, not whitespace alone. Control clusters sit tight (4–8px
-gaps); clusters separate generously. The context panel scrolls independently;
-the canvas never scrolls.
+The 154px tool rail and collapsible 280px inspector frame a fluid canvas.
+The 96px header separates simulation and drawing controls into two rows.
+The footer holds camera controls, tool help, scene counts and FPS. At heights
+up to 740px the header and footer compact to 80px and 28px. At widths up to
+1320px the rail becomes a 54px icon strip. At 760px and below the inspector
+starts closed and opens over the canvas. Keep scrolling local to the header,
+rail and inspector so the page stays fixed.
 
 ## Elevation & Depth
 
@@ -186,12 +185,11 @@ vocabulary is the only outline emphasis, and only for selection.
 ## Components
 
 ### Tool buttons (rail + sim controls)
-- **Shape:** 36×36, 6px radius, 18px drawn SVG icons at 1.5px stroke.
+- **Shape:** 36px high, 6px radius, 18px drawn SVG icons at 1.5px stroke.
 - **Rest:** transparent on Panel Graphite, Secondary Text icon.
 - **Hover:** icon brightens to Instrument Text, fill becomes Raised Slate,
   1px Lift shadow, 1px upward translate.
-- **Active/armed:** Accent Blue icon on a 12% accent tint, full accent glow
-  ring.
+- **Active/armed:** Blue on a 12% accent tint with a crisp outline. Play and Pause use a solid fill.
 - **Disabled:** 35% opacity, no hover response.
 
 ### Ghost buttons (presets, panel actions)
@@ -209,10 +207,9 @@ vocabulary is the only outline emphasis, and only for selection.
 - **Readout:** tabular numerals right of the track, Instrument Text.
 
 ### Material list rows
-- **Shape:** full-width, 6px radius, 14px color swatch (4px radius, inset
-  seam border).
-- **Hover:** Raised Slate fill, Lift shadow.
-- **Selected:** 12% accent tint fill, accent glow ring, Instrument Text.
+- **Shape:** A two-column palette uses 24px material samples. Custom materials span both columns to fit their actions.
+- **Hover:** The border brightens.
+- **Selected:** A thin blue outline and tinted fill mark the active material. Density, friction and bounce update underneath.
 - **Row actions** (edit/delete): quiet Secondary Text ghost buttons that
   brighten on row hover.
 
@@ -223,10 +220,10 @@ vocabulary is the only outline emphasis, and only for selection.
   reserved #f44336 graphic hue) for message text below the editor fields.
 
 ### Navigation
-Top bar groups: title | sim controls (pause/step/reset, gravity fields,
-presets, speed) separated by 1px seams. Tool rail: tool group, then divider,
-then static-mode toggle and edit actions. Grouping is positional; no nav
-highlight beyond the armed tool.
+The first row groups scene actions, playback, speed and gravity. The second
+row contains drawing and view options. The inspector toggle stays reachable
+while the header scrolls. The rail groups selection, drawing and building
+tools above static mode and edit actions. Wide layouts show shortcut keys.
 
 ## Do's and Don'ts
 

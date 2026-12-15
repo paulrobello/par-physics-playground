@@ -9,25 +9,28 @@
 	<body>
 		<div id="app">
 			<header id="top-bar">
-				<button type="button" class="mat-btn sim-preset-btn" data-sim="demo" aria-label="Demo scene" data-tip="Load the built-in demo scene (a Rube Goldberg starter machine)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.3 3.4L12.7 6.7 9.3 8 8 11.4 6.7 8 3.3 6.7 6.7 5.4z" fill="currentColor"/><circle cx="12.2" cy="11.2" r="1.2" fill="currentColor"/></svg></button>
-				<button type="button" class="mat-btn sim-preset-btn" data-sim="new-world" aria-label="New empty world" data-tip="Clear the world to an empty scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-				<div class="scenes-menu">
-					<button type="button" class="mat-btn sim-preset-btn" data-scenes="open" aria-label="Scenes" aria-haspopup="true" aria-expanded="false" data-tip="Saved scenes, JSON export and import"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.6A1.6 1.6 0 0 1 4.1 3h2l1.4 1.6h4.4A1.6 1.6 0 0 1 13.5 6.2v4.8a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
-					<div class="scenes-panel" data-scenes-menu hidden>
-						<form data-scenes="save-form">
-							<input data-scenes="save-name" type="text" placeholder="Scene name" maxlength="60" aria-label="Scene name" autocomplete="off" />
-							<button type="submit" class="mat-btn" data-scenes="save" data-tip="Save the current world under this name">Save</button>
-						</form>
-						<ul data-scenes="list" aria-label="Saved scenes"></ul>
-						<hr />
-						<button type="button" class="mat-btn" data-scenes="export" data-tip="Download the current world as a JSON file">Export JSON</button>
-						<button type="button" class="mat-btn" data-scenes="import-open" data-tip="Load a scene from a JSON file">Import JSON</button>
-						<input data-scenes="import" id="scene-import" type="file" accept="application/json,.json" hidden />
+				<div class="scene-actions">
+					<button type="button" class="mat-btn sim-preset-btn" data-sim="demo" aria-label="Demo scene" data-tip="Load the built-in demo scene (a Rube Goldberg starter machine)"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.3 3.4L12.7 6.7 9.3 8 8 11.4 6.7 8 3.3 6.7 6.7 5.4z" fill="currentColor"/><circle cx="12.2" cy="11.2" r="1.2" fill="currentColor"/></svg><span>Demo</span></button>
+					<button type="button" class="mat-btn sim-preset-btn" data-sim="new-world" aria-label="New empty world" data-tip="Clear the world to an empty scene"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>New</span></button>
+					<div class="scenes-menu">
+						<button type="button" class="mat-btn sim-preset-btn" data-scenes="open" aria-label="Scenes" aria-haspopup="true" aria-expanded="false" data-tip="Saved scenes, JSON export and import"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.6A1.6 1.6 0 0 1 4.1 3h2l1.4 1.6h4.4A1.6 1.6 0 0 1 13.5 6.2v4.8a1.6 1.6 0 0 1-1.6 1.6H4.1a1.6 1.6 0 0 1-1.6-1.6z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Scenes</span></button>
+						<div class="scenes-panel" data-scenes-menu hidden>
+							<form data-scenes="save-form">
+								<input data-scenes="save-name" type="text" placeholder="Scene name" maxlength="60" aria-label="Scene name" autocomplete="off" />
+								<button type="submit" class="mat-btn" data-scenes="save" data-tip="Save the current world under this name">Save</button>
+							</form>
+							<ul data-scenes="list" aria-label="Saved scenes"></ul>
+							<hr />
+							<button type="button" class="mat-btn" data-scenes="export" data-tip="Download the current world as a JSON file">Export JSON</button>
+							<button type="button" class="mat-btn" data-scenes="import-open" data-tip="Load a scene from a JSON file">Import JSON</button>
+							<input data-scenes="import" id="scene-import" type="file" accept="application/json,.json" hidden />
+						</div>
 					</div>
 				</div>
 				<div class="sim-controls" role="toolbar" aria-label="Simulation controls">
 					<button type="button" class="tool-btn" data-sim="pause" aria-label="Pause simulation (P)" aria-pressed="false" data-tip="Pause (P)">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="3" height="10" rx="1" fill="currentColor"/><rect x="9" y="3" width="3" height="10" rx="1" fill="currentColor"/></svg>
+						<svg class="play-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2L14 8 4 14Z" fill="currentColor"/></svg>
 					</button>
 					<button type="button" class="tool-btn" data-sim="step" aria-label="Step one tick (.)" data-tip="Step one tick (.)">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 3l7 5-7 5z" fill="currentColor"/><rect x="11" y="3" width="2.5" height="10" rx="1" fill="currentColor"/></svg>
@@ -37,27 +40,28 @@
 					</button>
 					<span class="sim-sep" aria-hidden="true"></span>
 					<div class="sim-field">
-						<label for="sim-gravity-angle">Gravity</label>
-						<input id="sim-gravity-angle" data-sim="gravity-angle" type="range" min="0" max="359" step="1" value="0" aria-label="Gravity direction, degrees clockwise from down" />
-						<output data-sim="gravity-angle-out" for="sim-gravity-angle">0°</output>
-					</div>
-					<div class="sim-field">
-						<label for="sim-gravity-mag">Mag</label>
-						<input id="sim-gravity-mag" data-sim="gravity-mag" type="range" min="0" max="25" step="0.01" value="9.81" aria-label="Gravity magnitude, metres per second squared" />
-						<output data-sim="gravity-mag-out" for="sim-gravity-mag">9.81</output>
-					</div>
-					<span class="sim-presets">
-						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="down" data-tip="Preset: Earth gravity, 9.81 m/s² straight down">Down</button>
-						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="zero-g" data-tip="Preset: zero gravity — bodies drift">0g</button>
-						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="moon" data-tip="Preset: Moon gravity, 1.62 m/s² down">Moon</button>
-					</span>
-					<span class="sim-sep" aria-hidden="true"></span>
-					<div class="sim-field">
 						<label for="sim-time-scale">Speed</label>
 						<input id="sim-time-scale" data-sim="time-scale" type="range" min="0.25" max="2" step="0.05" value="1" aria-label="Time scale, from quarter speed to double speed" />
 						<output data-sim="time-scale-out" for="sim-time-scale">1.00×</output>
 					</div>
 					<span class="sim-sep" aria-hidden="true"></span>
+					<div class="sim-field">
+						<label for="sim-gravity-angle"><svg class="gravity-dial" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="10"/><path d="M12 6v12m-5-5 5 5 5-5"/></svg>Gravity</label>
+						<input id="sim-gravity-angle" data-sim="gravity-angle" type="range" min="0" max="359" step="1" value="0" aria-label="Gravity direction, degrees from down toward right" />
+						<output data-sim="gravity-angle-out" for="sim-gravity-angle">0°</output>
+					</div>
+					<div class="sim-field">
+						<label for="sim-gravity-mag">Strength</label>
+						<input id="sim-gravity-mag" data-sim="gravity-mag" type="range" min="0" max="25" step="0.01" value="9.81" aria-label="Gravity magnitude, metres per second squared" />
+						<output data-sim="gravity-mag-out" for="sim-gravity-mag">9.81</output>
+					</div>
+					<span class="sim-presets">
+						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="down" data-tip="Preset: Earth gravity, 9.81 m/s² straight down">Earth</button>
+						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="zero-g" data-tip="Preset: zero gravity — bodies drift">Zero G</button>
+						<button type="button" class="mat-btn sim-preset-btn" data-gravity-preset="moon" data-tip="Preset: Moon gravity, 1.62 m/s² down">Moon</button>
+					</span>
+				</div>
+				<fieldset class="draw-controls" aria-label="Drawing and view options">
 					<div class="sim-field">
 						<label for="draw-grid-size">Grid</label>
 						<input id="draw-grid-size" data-draw="grid-size" type="number" min="2" max="512" step="1" value="32" aria-label="Grid size, world units" data-tip="Grid size (world units) — the canvas grid draws at multiples of this, and the Snap toggle uses it" />
@@ -65,19 +69,19 @@
 					</div>
 					<label class="header-toggle" data-tip="Snap to grid — box, circle, polygon and line drawing points snap to the grid spacing">
 						<input type="checkbox" data-draw="grid-snap" />
-						<span>Snap</span>
+						<span>Grid snap</span>
 					</label>
 					<label class="header-toggle" data-tip="Circle from center — the press point is the circle's center; the drag sets the radius">
 						<input type="checkbox" data-draw="circle-center" />
-						<span>Center</span>
+						<span>Circle center</span>
 					</label>
 					<label class="header-toggle" data-tip="Square boxes — box drags keep width and height equal (the larger drag dimension wins)">
 						<input type="checkbox" data-draw="box-square" />
-						<span>Square</span>
+						<span>Square box</span>
 					</label>
 					<label class="header-toggle" data-tip="Angle snap — rotation moves in 15° steps and releasing adds no spin">
 						<input type="checkbox" data-draw="angle-snap" />
-						<span>∠Snap</span>
+						<span>15° snap</span>
 					</label>
 					<label class="header-toggle" data-tip="X-ray — shapes draw translucent so shapes underneath stay visible">
 						<input type="checkbox" data-draw="x-ray" />
@@ -85,107 +89,119 @@
 					</label>
 					<label class="header-toggle" data-tip="Joint lines — dotted lines from each joint to the centers of the bodies it connects">
 						<input type="checkbox" data-draw="joint-lines" />
-						<span>Joint Lines</span>
+						<span>Joint lines</span>
 					</label>
 					<label class="header-toggle" data-tip="Uniform scale — corner drag scales uniformly when on; axis-aligned (width and height independently) when off">
 						<input type="checkbox" data-draw="uniform-scale" />
-						<span>Uniform</span>
+						<span>Uniform scale</span>
 					</label>
-				</div>
+				</fieldset>
 			</header>
+			<button type="button" id="inspector-toggle" class="tool-btn" aria-label="Inspector" aria-controls="context-panel" aria-expanded="true" data-tip="Show or hide the inspector">
+				<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M10 2v12" stroke="currentColor" stroke-width="1.4"/></svg>
+			</button>
 			<nav id="tool-rail" aria-label="Tools">
-				<label class="tool-btn" for="ppg-tool-select" data-tool="select" data-tip="Select (V)"><input id="ppg-tool-select" type="radio" name="tool" value="select" checked>
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l9 6-4 1-2 4z" fill="currentColor"/></svg>
+				<span class="rail-title">Tools</span>
+				<label class="tool-btn" for="ppg-tool-select" data-tool="select" data-tip="Select (V)"><input id="ppg-tool-select" aria-label="Select" type="radio" name="tool" value="select" checked>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2l9 6-4 1-2 4z" fill="currentColor"/></svg><span class="tool-name">Select</span><kbd aria-hidden="true">V</kbd>
 				</label>
-				<label class="tool-btn" for="ppg-tool-box" data-tool="box" data-tip="Box (B)"><input id="ppg-tool-box" type="radio" name="tool" value="box">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+				<label class="tool-btn" for="ppg-tool-snap" data-tool="snap" data-tip="Snap (N) — click a body, then a target; centers align. Alt+click picks a stacked body underneath"><input id="ppg-tool-snap" aria-label="Snap" type="radio" name="tool" value="snap">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7.5" y="7.5" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.5"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg><span class="tool-name">Snap</span><kbd aria-hidden="true">N</kbd>
 				</label>
-				<label class="tool-btn" for="ppg-tool-joint" data-tool="joint" data-tip="Joint (J)"><input id="ppg-tool-joint" type="radio" name="tool" value="joint">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>
+				<span class="rail-title">Draw</span>
+				<label class="tool-btn" for="ppg-tool-box" data-tool="box" data-tip="Box (B)"><input id="ppg-tool-box" aria-label="Box" type="radio" name="tool" value="box">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="tool-name">Box</span><kbd aria-hidden="true">B</kbd>
+				</label>
+				<label class="tool-btn" for="ppg-tool-circle" data-tool="circle" data-tip="Circle (C)"><input id="ppg-tool-circle" aria-label="Circle" type="radio" name="tool" value="circle">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="tool-name">Circle</span><kbd aria-hidden="true">C</kbd>
+				</label>
+				<label class="tool-btn" for="ppg-tool-polygon" data-tool="polygon" data-tip="Polygon (G)"><input id="ppg-tool-polygon" aria-label="Polygon" type="radio" name="tool" value="polygon">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l5.5 4-2.1 6.5H4.6L2.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span class="tool-name">Polygon</span><kbd aria-hidden="true">G</kbd>
+				</label>
+				<label class="tool-btn" for="ppg-tool-line" data-tool="line" data-tip="Line (L)"><input id="ppg-tool-line" aria-label="Line" type="radio" name="tool" value="line">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="3" cy="13" r="1.4" fill="currentColor"/><circle cx="13" cy="3" r="1.4" fill="currentColor"/></svg><span class="tool-name">Line</span><kbd aria-hidden="true">L</kbd>
+				</label>
+				<label class="tool-btn" for="ppg-tool-freehand" data-tool="freehand" data-tip="Freehand (F)"><input id="ppg-tool-freehand" aria-label="Freehand" type="radio" name="tool" value="freehand">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5C4 6 6 4.5 8 7.5s4 2 5.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-name">Freehand</span><kbd aria-hidden="true">F</kbd>
+				</label>
+				<label class="tool-btn" for="ppg-tool-text" data-tool="text" data-tip="Text (T)"><input id="ppg-tool-text" aria-label="Text" type="radio" name="tool" value="text">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M8 3.5V13M5.5 13h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tool-name">Text</span><kbd aria-hidden="true">T</kbd>
+				</label>
+				<span class="rail-title">Build</span>
+				<label class="tool-btn" for="ppg-tool-joint" data-tool="joint" data-tip="Joint (J)"><input id="ppg-tool-joint" aria-label="Joint" type="radio" name="tool" value="joint">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg><span class="tool-name">Joint</span><kbd aria-hidden="true">J</kbd>
 				</label>
 				<span class="joint-kinds" data-joint-kinds hidden>
-					<label class="tool-btn" for="ppg-joint-kind-pin" data-joint-kind="pin" data-tip="Pin joint — free rotation about the shared pivot"><input id="ppg-joint-kind-pin" type="radio" name="joint-kind" value="pin" checked>
+					<label class="tool-btn" for="ppg-joint-kind-pin" data-joint-kind="pin" data-tip="Pin joint — free rotation about the shared pivot"><input id="ppg-joint-kind-pin" aria-label="Pin joint" type="radio" name="joint-kind" value="pin" checked>
 						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-weld" data-joint-kind="weld" data-tip="Weld joint — the pair moves as one rigid unit"><input id="ppg-joint-kind-weld" type="radio" name="joint-kind" value="weld">
+					<label class="tool-btn" for="ppg-joint-kind-weld" data-joint-kind="weld" data-tip="Weld joint — the pair moves as one rigid unit"><input id="ppg-joint-kind-weld" aria-label="Weld joint" type="radio" name="joint-kind" value="weld">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="3.5" width="9" height="9" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-rod" data-joint-kind="rod" data-tip="Rod joint — the pair keeps an exact distance"><input id="ppg-joint-kind-rod" type="radio" name="joint-kind" value="rod">
+					<label class="tool-btn" for="ppg-joint-kind-rod" data-joint-kind="rod" data-tip="Rod joint — the pair keeps an exact distance"><input id="ppg-joint-kind-rod" aria-label="Rod joint" type="radio" name="joint-kind" value="rod">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="4" r="1.4" fill="currentColor"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-slider" data-joint-kind="slider" data-tip="Slider joint — translation along one axis within limits"><input id="ppg-joint-kind-slider" type="radio" name="joint-kind" value="slider">
+					<label class="tool-btn" for="ppg-joint-kind-slider" data-joint-kind="slider" data-tip="Slider joint — translation along one axis within limits"><input id="ppg-joint-kind-slider" aria-label="Slider joint" type="radio" name="joint-kind" value="slider">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="2" fill="currentColor"/><path d="M4 4v8M12 4v8" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-motor" data-joint-kind="motor" data-tip="Motor joint — powered rotation at a target speed"><input id="ppg-joint-kind-motor" type="radio" name="joint-kind" value="motor">
+					<label class="tool-btn" for="ppg-joint-kind-motor" data-joint-kind="motor" data-tip="Motor joint — powered rotation at a target speed"><input id="ppg-joint-kind-motor" aria-label="Motor joint" type="radio" name="joint-kind" value="motor">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><path d="M11.6 5.2a4 4 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-spring" data-joint-kind="spring" data-tip="Spring joint — damped oscillation between two anchors"><input id="ppg-joint-kind-spring" type="radio" name="joint-kind" value="spring">
+					<label class="tool-btn" for="ppg-joint-kind-spring" data-joint-kind="spring" data-tip="Spring joint — damped oscillation between two anchors"><input id="ppg-joint-kind-spring" aria-label="Spring joint" type="radio" name="joint-kind" value="spring">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h1.5l1-2.5L7.5 10.5l2-5 1.5 2.5H13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-rope" data-joint-kind="rope" data-tip="Rope — draw a stroke; Shift snaps direction"><input id="ppg-joint-kind-rope" type="radio" name="joint-kind" value="rope">
+					<label class="tool-btn" for="ppg-joint-kind-rope" data-joint-kind="rope" data-tip="Rope — draw a stroke; Shift snaps direction"><input id="ppg-joint-kind-rope" aria-label="Rope" type="radio" name="joint-kind" value="rope">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5q2.5-5 5.5-2.5t5.5-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-pulley" data-joint-kind="pulley" data-tip="Pulley — two clicks on bodies, a third click sets the fixed wheel"><input id="ppg-joint-kind-pulley" type="radio" name="joint-kind" value="pulley">
+					<label class="tool-btn" for="ppg-joint-kind-pulley" data-joint-kind="pulley" data-tip="Pulley — two clicks on bodies, a third click sets the fixed wheel"><input id="ppg-joint-kind-pulley" aria-label="Pulley" type="radio" name="joint-kind" value="pulley">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5" r="2.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M4.2 13.5L6.8 7.2M11.8 13.5L9.2 7.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-gear" data-joint-kind="gear" data-tip="Gear — connect two circles, opposite spins at their radius ratio"><input id="ppg-joint-kind-gear" type="radio" name="joint-kind" value="gear">
+					<label class="tool-btn" for="ppg-joint-kind-gear" data-joint-kind="gear" data-tip="Gear — connect two circles, opposite spins at their radius ratio"><input id="ppg-joint-kind-gear" aria-label="Gear" type="radio" name="joint-kind" value="gear">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2h4v2l2 1 2-1 1 3-2 1v2l2 1-2 3-2-1-2 1v1H6v-2l-2-1-2 1-1-3 2-1V7L1 6l2-3 2 1 1-2Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="none" stroke="currentColor"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-belt" data-joint-kind="belt" data-tip="Belt — connect two circles, same-direction drive at their radius ratio"><input id="ppg-joint-kind-belt" type="radio" name="joint-kind" value="belt">
+					<label class="tool-btn" for="ppg-joint-kind-belt" data-joint-kind="belt" data-tip="Belt — connect two circles, same-direction drive at their radius ratio"><input id="ppg-joint-kind-belt" aria-label="Belt" type="radio" name="joint-kind" value="belt">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4h8a4 4 0 0 1 0 8H4a4 4 0 0 1 0-8Z" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="8" r="1.5" fill="currentColor"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-kind-rack" data-joint-kind="rack" data-tip="Rack &amp; pinion — a circle pinion drives a rack (box or line) along its long axis"><input id="ppg-joint-kind-rack" type="radio" name="joint-kind" value="rack">
+					<label class="tool-btn" for="ppg-joint-kind-rack" data-joint-kind="rack" data-tip="Rack &amp; pinion — a circle pinion drives a rack (box or line) along its long axis"><input id="ppg-joint-kind-rack" aria-label="Rack &amp; pinion" type="radio" name="joint-kind" value="rack">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="5.5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 12.5h11M4.5 11v3M8 11v3M11.5 11v3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
 					</label>
-					<label class="tool-btn" for="ppg-joint-snap-join" data-joint-snap-join data-tip="Snap join — first click picks the target; the second body snaps its center onto the target's center, then the joint applies there"><input id="ppg-joint-snap-join" type="checkbox">
+					<label class="tool-btn" for="ppg-joint-snap-join" data-joint-snap-join data-tip="Snap join — first click picks the target; the second body snaps its center onto the target's center, then the joint applies there"><input id="ppg-joint-snap-join" aria-label="Snap join" type="checkbox">
 						<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5v4a3.5 3.5 0 0 1-7 0v-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M3 2.5h3M10 2.5h3M8 10v3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="14" r="1.2" fill="currentColor"/></svg>
 					</label>
 				</span>
-				<label class="tool-btn" for="ppg-tool-snap" data-tool="snap" data-tip="Snap (N) — click a body, then a target; centers align. Alt+click picks a stacked body underneath"><input id="ppg-tool-snap" type="radio" name="tool" value="snap">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2.5" y="2.5" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="7.5" y="7.5" width="6" height="6" rx="1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 1.5"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-circle" data-tool="circle" data-tip="Circle (C)"><input id="ppg-tool-circle" type="radio" name="tool" value="circle">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-polygon" data-tool="polygon" data-tip="Polygon (G)"><input id="ppg-tool-polygon" type="radio" name="tool" value="polygon">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5l5.5 4-2.1 6.5H4.6L2.5 6.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-line" data-tool="line" data-tip="Line (L)"><input id="ppg-tool-line" type="radio" name="tool" value="line">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="3" cy="13" r="1.4" fill="currentColor"/><circle cx="13" cy="3" r="1.4" fill="currentColor"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-freehand" data-tool="freehand" data-tip="Freehand (F)"><input id="ppg-tool-freehand" type="radio" name="tool" value="freehand">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 11.5C4 6 6 4.5 8 7.5s4 2 5.5-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-text" data-tool="text" data-tip="Text (T)"><input id="ppg-tool-text" type="radio" name="tool" value="text">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3.5h10M8 3.5V13M5.5 13h5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-				</label>
-				<label class="tool-btn" for="ppg-tool-thruster" data-tool="thruster" data-tip="Thruster (H)"><input id="ppg-tool-thruster" type="radio" name="tool" value="thruster">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h7M10 8l-2.5-2M10 8l-2.5 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 5.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+				<label class="tool-btn" for="ppg-tool-thruster" data-tool="thruster" data-tip="Thruster (H)"><input id="ppg-tool-thruster" aria-label="Thruster" type="radio" name="tool" value="thruster">
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h7M10 8l-2.5-2M10 8l-2.5 2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 5.5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="tool-name">Thruster</span><kbd aria-hidden="true">H</kbd>
 				</label>
 				<span class="tool-sep" aria-hidden="true"></span>
 				<button type="button" class="tool-btn" data-mode="static" aria-label="Static mode (S)" aria-pressed="false" data-tip="Static mode (S) — box, circle, polygon, line and freehand spawns become terrain (infinite mass)">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11.5h12M2 11.5l4-5 4 3 4-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 11.5h12M2 11.5l4-5 4 3 4-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-name">Static</span><kbd aria-hidden="true">S</kbd>
 				</button>
 				<button type="button" class="tool-btn" data-action="undo" aria-label="Undo (Cmd/Ctrl+Z)" data-tip="Undo (Cmd/Ctrl+Z)" disabled>
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3L3 6.5 6.5 10M3 6.5h6a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 3L3 6.5 6.5 10M3 6.5h6a3.5 3.5 0 0 1 0 7H6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-name">Undo</span>
 				</button>
 				<button type="button" class="tool-btn" data-action="redo" aria-label="Redo (Cmd/Ctrl+Shift+Z)" data-tip="Redo (Cmd/Ctrl+Shift+Z)" disabled>
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3L13 6.5 9.5 10M13 6.5H7a3.5 3.5 0 0 0 0 7h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 3L13 6.5 9.5 10M13 6.5H7a3.5 3.5 0 0 0 0 7h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="tool-name">Redo</span>
 				</button>
 				<button type="button" class="tool-btn" data-action="duplicate" aria-label="Duplicate selection (Ctrl/Cmd+D)" data-tip="Duplicate (Ctrl/Cmd+D)">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10.5V3.5A.5.5 0 0 1 3.5 3h7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M3 10.5V3.5A.5.5 0 0 1 3.5 3h7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="tool-name">Duplicate</span>
 				</button>
 				<button type="button" class="tool-btn" data-action="delete" aria-label="Delete selection (Delete)" data-tip="Delete (Delete)">
-					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4.5 4.5l.7 8a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.7-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+					<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4.5 4.5l.7 8a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9l.7-8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span class="tool-name">Delete</span>
 				</button>
 			</nav>
 			<main id="stage-area">
 				<canvas id="stage"></canvas>
 			</main>
 			<footer id="status-bar">
+				<div class="view-controls">
+					<button type="button" class="mat-btn" id="zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10"/></svg></button>
+					<button type="button" class="mat-btn" id="zoom-level" aria-label="Reset zoom to 100%" data-tip="Reset zoom to 100%">100%</button>
+					<button type="button" class="mat-btn" id="zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M8 3v10"/></svg></button>
+					<button type="button" class="mat-btn" id="fit-bodies" aria-label="Fit bodies in view" data-tip="Fit all bodies in view"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6V2h4m4 0h4v4m0 4v4h-4m-4 0H2v-4"/><circle cx="8" cy="8" r="2"/></svg></button>
+				</div>
 				<span id="status-help" aria-live="polite"></span>
 				<span id="status-stats"></span>
-				<button type="button" id="fps-toggle" aria-pressed="false" data-tip="Toggle the render FPS readout">FPS</button>
+				<button type="button" class="mat-btn" id="fps-toggle" aria-pressed="false" data-tip="Toggle the render FPS readout">FPS</button>
 				<span id="status-fps" hidden></span>
 			</footer>
 			<aside id="context-panel" aria-label="Context panel"></aside>

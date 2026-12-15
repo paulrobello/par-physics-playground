@@ -8,14 +8,14 @@
 :root {
 	/* Surfaces */
 	--canvas-bg: #111418;
-	--panel-bg: #1b2028;
-	--surface-raised: #232b36;
-	--panel-border: #2a323d;
+	--panel-bg: #191f29;
+	--surface-raised: #263142;
+	--panel-border: #303b4b;
 	--border-strong: #3b475a;
 
 	/* Text */
 	--hud-text: #e6e9ee;
-	--hud-text-secondary: #9aa4b5;
+	--hud-text-secondary: #aab8cb;
 	--hud-text-tertiary: #6f7a8c;
 
 	/* Accent */
@@ -83,32 +83,37 @@ output {
 
 #app {
 	display: grid;
-	grid-template-columns: 48px 1fr 280px;
-	grid-template-rows: 40px 1fr 26px;
+	background: var(--panel-bg);
+	--rail: 154px;
+	--inspector: 280px;
+	grid-template-columns: var(--rail) minmax(0, 1fr) var(--inspector);
+	grid-template-rows: 96px minmax(0, 1fr) 32px;
 	grid-template-areas:
 		"top-bar top-bar top-bar"
 		"tool-rail stage context"
 		"status status status";
-	height: 100vh;
+	height: 100dvh;
 }
 
 #top-bar {
 	grid-area: top-bar;
-	display: flex;
+	margin-right: 52px;
+	display: grid;
+	grid-template-columns: max-content minmax(max-content, 1fr);
+	grid-template-rows: 52px 43px;
 	align-items: center;
 	/* Narrower than the controls: the header scrolls its overflow
 	   horizontally — the page never scrolls (Paul, 2026-10-24). */
 	overflow-x: auto;
 	overflow-y: hidden;
 	padding: 0 12px;
-	margin: 0;
 	background: var(--panel-bg);
 	border-bottom: 1px solid var(--panel-border);
 }
 
 /* Header scrollbar themed in the instrument palette (the panel pattern). */
 #top-bar::-webkit-scrollbar {
-	height: 8px;
+	height: 4px;
 }
 
 #top-bar::-webkit-scrollbar-thumb {
@@ -132,13 +137,73 @@ output {
 	box-shadow: 0 0 8px rgba(244, 67, 54, 0.35);
 }
 
-/* Icon-only header buttons (demo / new world / scenes): the icon is the
-   whole affordance, the tooltip carries the name (Paul, 2026-10-25). */
+.sim-preset-btn {
+	flex: none;
+	padding: 4px 8px;
+	font-size: 11px;
+}
+
+.scene-actions,
+.draw-controls {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.scene-actions {
+	padding-right: 16px;
+}
+.scene-actions .sim-preset-btn {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex: none;
+}
 .sim-preset-btn svg {
-	width: 14px;
-	height: 14px;
-	display: block;
-	margin: 0 auto;
+	width: 17px;
+	height: 17px;
+}
+.draw-controls {
+	margin: 0;
+	border: 0;
+	padding: 0;
+	grid-column: 1 / -1;
+	align-self: stretch;
+	border-top: 1px solid var(--panel-border);
+	gap: clamp(12px, 1.6vw, 32px);
+}
+#inspector-toggle {
+	grid-area: top-bar;
+	z-index: 1;
+	justify-self: end;
+	margin: 8px;
+}
+#inspector-toggle[aria-expanded="true"] {
+	background: var(--surface-raised);
+	color: var(--hud-text);
+}
+#app:has(#context-panel[hidden]) {
+	--inspector: 0px;
+}
+#top-bar [data-sim="pause"] {
+	width: 94px;
+	gap: 6px;
+	background: var(--accent);
+	color: #071625;
+	font: 600 13px system-ui;
+	box-shadow: none;
+}
+#top-bar [data-sim="pause"]:hover {
+	background: var(--accent-hover);
+}
+[data-sim="pause"]::after {
+	content: "Pause";
+}
+[data-sim="pause"][aria-pressed="true"]::after {
+	content: "Play";
+}
+[data-sim="pause"][aria-pressed="true"] svg:first-child,
+[data-sim="pause"][aria-pressed="false"] .play-icon {
+	display: none;
 }
 
 #status-bar {
@@ -190,16 +255,17 @@ output {
 }
 
 .sim-controls {
-	margin-left: auto;
 	display: flex;
 	align-items: center;
-	gap: 6px;
+	gap: 10px;
+	justify-content: flex-start;
 }
 
 /* Gravity + time-scale controls (P3-T3). */
 .sim-sep {
+	margin: 0 clamp(2px, 1vw, 24px);
 	width: 1px;
-	height: 22px;
+	height: 26px;
 	background: var(--panel-border);
 }
 
@@ -224,20 +290,38 @@ output {
 	color: var(--hud-text);
 }
 
+.sim-field label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.gravity-dial {
+	width: 20px;
+	height: 20px;
+	color: var(--accent-hover);
+	transform: rotate(var(--direction, 0deg));
+}
+.sim-presets [aria-pressed="true"] {
+	background: var(--accent-dim);
+	border-color: var(--accent);
+	color: var(--accent-hover);
+}
 .sim-presets {
+	margin-left: auto;
 	display: flex;
 	gap: 4px;
 }
 
-.sim-preset-btn {
-	flex: none;
-	padding: 4px 8px;
-	font-size: 11px;
+.sim-field output {
+	color: var(--accent-hover);
+	min-width: 40px;
+}
+[data-draw="grid-size-out"] {
+	display: none;
 }
 
-/* Draw options (Grid/Snap/Center/Square/∠Snap): header toggle pills using the
- * panel's sliding-switch input style, compact for the 40px bar. */
 .header-toggle {
+	min-height: 34px;
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
@@ -331,6 +415,9 @@ input[type="range"] {
 	cursor: pointer;
 }
 
+.sim-field input[type="range"] {
+	width: clamp(78px, 8vw, 154px);
+}
 input[type="range"]::-webkit-slider-runnable-track {
 	height: 3px;
 	border-radius: 2px;
@@ -383,11 +470,12 @@ input[type="range"]:hover::-moz-range-thumb {
 
 #tool-rail {
 	grid-area: tool-rail;
+	scrollbar-width: thin;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 6px;
-	padding-top: 8px;
+	gap: 3px;
+	padding: 8px;
 	background: var(--panel-bg);
 	border-right: 1px solid var(--panel-border);
 	/* Zero the grid-row minimum so the 1fr track tracks the VIEWPORT, not
@@ -430,26 +518,38 @@ input[type="range"]:hover::-moz-range-thumb {
 	background: var(--panel-border);
 }
 
-/* Joint-kind picker (P4-T2): a compact vertical group shown under the joint
-   tool button while the joint tool is active (hidden attribute toggles it).
-   Smaller buttons so four kinds fit the rail without crowding it. */
-.joint-kinds {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-	padding: 3px;
-	border: 1px solid var(--panel-border);
-	border-radius: 8px;
-	background: var(--surface-raised);
+.tool-btn kbd {
+	margin-left: auto;
+	font: 500 11px system-ui;
+	color: var(--hud-text-secondary);
 }
-
+.rail-title {
+	align-self: stretch;
+	padding: 10px 9px 4px;
+	font: 600 11px system-ui;
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--hud-text-secondary);
+}
+.tool-sep {
+	width: 90%;
+	margin: 7px 0;
+}
+.joint-kinds {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 3px;
+	padding: 4px;
+	background: var(--canvas-bg);
+	border-radius: 8px;
+}
 .joint-kinds[hidden] {
 	display: none;
 }
 
 .joint-kinds .tool-btn {
-	width: 28px;
-	height: 28px;
+	width: 36px;
+	height: 36px;
 }
 
 .tool-btn.active,
@@ -460,6 +560,24 @@ input[type="range"]:hover::-moz-range-thumb {
 	box-shadow: var(--glow-accent);
 }
 
+#tool-rail > * {
+	flex: none;
+}
+#tool-rail > .tool-btn {
+	width: 100%;
+	justify-content: flex-start;
+	gap: 8px;
+	padding: 0 8px;
+	font: 500 13px system-ui;
+	color: var(--hud-text);
+}
+#tool-rail > .tool-btn.active,
+#tool-rail > .tool-btn[aria-pressed="true"] {
+	background: var(--accent-dim);
+	color: var(--accent-hover);
+	border-color: var(--accent);
+	box-shadow: none;
+}
 .tool-btn:disabled {
 	opacity: 0.35;
 	cursor: default;
@@ -496,10 +614,11 @@ input[type="range"]:hover::-moz-range-thumb {
 
 #context-panel {
 	grid-area: context;
+	min-width: 0;
 	background: var(--panel-bg);
 	border-left: 1px solid var(--panel-border);
 	overflow-y: auto;
-	padding: 12px;
+	padding: 16px;
 }
 
 /* Panel scrollbar themed in the instrument palette. */
@@ -526,20 +645,41 @@ input[type="range"]:hover::-moz-range-thumb {
 
 .mat-panel h2 {
 	margin: 0 0 8px;
-	font-size: 11px;
-	font-weight: 500;
-	color: var(--hud-text-secondary);
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--hud-text);
+	text-transform: none;
+	letter-spacing: -0.01em;
 }
 
 .mat-list {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
 }
-
+.mat-row:has(.mat-row-btn) {
+	grid-column: 1 / -1;
+}
+.mat-properties {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	margin: 14px 0;
+	text-align: center;
+	font-variant-numeric: tabular-nums;
+}
+.mat-properties dt {
+	font-size: 12px;
+	color: var(--hud-text-secondary);
+}
+.mat-properties dd {
+	margin: 2px 0 0;
+	font-weight: 600;
+}
+.mat-properties div + div {
+	border-left: 1px solid var(--panel-border);
+}
 .mat-row {
+	min-width: 0;
 	display: flex;
 	align-items: center;
 	gap: 4px;
@@ -553,8 +693,11 @@ input[type="range"]:hover::-moz-range-thumb {
 	min-width: 0;
 	padding: 5px 8px;
 	font: inherit;
-	background: transparent;
-	border: 1px solid transparent;
+	font-size: 13px;
+	font-weight: 500;
+	min-height: 48px;
+	background: var(--surface-raised);
+	border: 1px solid var(--panel-border);
 	border-radius: 6px;
 	color: var(--hud-text);
 	cursor: pointer;
@@ -566,26 +709,66 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .mat-row-main:hover {
-	background: var(--surface-raised);
-	border-color: var(--panel-border);
+	border-color: var(--border-strong);
 	box-shadow: var(--shadow-lift);
 }
 
 .mat-row-main[aria-pressed="true"] {
 	background: var(--accent-dim);
 	border-color: var(--accent);
-	box-shadow: var(--glow-accent);
 }
 
 .mat-swatch {
 	flex: none;
-	width: 14px;
-	height: 14px;
+	width: 24px;
+	height: 24px;
 	border-radius: 4px;
 	border: 1px solid var(--panel-border);
 	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
 }
 
+[data-mat-id="wood"] .mat-swatch {
+	background-image: repeating-radial-gradient(
+		ellipse at -20% 110%,
+		transparent 0 3px,
+		rgba(72, 33, 8, 0.25) 4px,
+		transparent 5px 7px
+	);
+}
+[data-mat-id="stone"] .mat-swatch {
+	background-image:
+		radial-gradient(circle at 2px 3px, #544a404d 1px, transparent 1.5px),
+		radial-gradient(circle at 5px 6px, #ffffff59 1px, transparent 1.5px);
+	background-size:
+		7px 8px,
+		9px 7px;
+}
+[data-mat-id="metal"] .mat-swatch {
+	background-image: linear-gradient(
+		130deg,
+		transparent 20%,
+		#ffffff8c 45%,
+		#15234040 65%,
+		transparent
+	);
+}
+[data-mat-id="rubber"] .mat-swatch {
+	background-image: repeating-linear-gradient(
+		45deg,
+		transparent 0 3px,
+		#441b1540 3px 5px
+	);
+}
+[data-mat-id="ice"] .mat-swatch {
+	background-image: linear-gradient(
+		125deg,
+		transparent 30%,
+		#ffffff80 30% 44%,
+		transparent 44% 54%,
+		#ffffff80 54% 60%,
+		transparent 60%
+	);
+}
 .mat-name {
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -764,42 +947,13 @@ input[type="range"]:hover::-moz-range-thumb {
 
 /* Joint panel section (P4-T1 skeleton): mirrors the material panel's field
    typography; per-type controls land with T2-T5. */
-.joint-panel {
-	padding: 8px 0 0;
-	border-top: 1px solid var(--panel-border);
-	margin-top: 8px;
-}
-
-/* Label properties section: the joint-panel framing, controls shared. */
-.label-panel {
-	padding: 8px 0 0;
-	border-top: 1px solid var(--panel-border);
-	margin-top: 8px;
-}
-
-/* Rotation section: the joint-panel framing, controls shared. */
+.joint-panel,
+.label-panel,
 .rotate-panel {
-	padding: 8px 0 0;
+	padding: 16px 0 0;
 	border-top: 1px solid var(--panel-border);
-	margin-top: 8px;
+	margin-top: 16px;
 }
-
-.rotate-panel h2 {
-	margin: 0 0 6px;
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.06em;
-	color: var(--hud-text-secondary);
-}
-
-.label-panel h2 {
-	margin: 0 0 6px;
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.06em;
-	color: var(--hud-text-secondary);
-}
-
 .label-panel select {
 	padding: 4px 6px;
 	font:
@@ -822,14 +976,6 @@ input[type="range"]:hover::-moz-range-thumb {
 /* Two selects share the Font/Align field row. */
 .label-panel .joint-field:has(select + select) {
 	grid-template-columns: 1fr 1fr;
-}
-
-.joint-panel h2 {
-	margin: 0 0 6px;
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.06em;
-	color: var(--hud-text-secondary);
 }
 
 .joint-field {
@@ -870,7 +1016,7 @@ input[type="range"]:hover::-moz-range-thumb {
 	background: #111418;
 	border: 1px solid var(--panel-border);
 	border-radius: 6px;
-	color: var(--text);
+	color: var(--hud-text);
 	font-size: 12px;
 	transition:
 		border-color var(--dur) var(--ease),
@@ -959,18 +1105,9 @@ input[type="range"]:hover::-moz-range-thumb {
 /* Assemblies panel (reusable assemblies): the material panel's list
    vocabulary (.mat-row/.mat-btn) with the scenes-menu's input+save row. */
 .assembly-panel {
-	padding: 8px 0 0;
+	padding: 18px 0 0;
 	border-top: 1px solid var(--panel-border);
-	margin-top: 8px;
-}
-
-.assembly-panel h2 {
-	margin: 0 0 6px;
-	font-size: 11px;
-	font-weight: 500;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--hud-text-secondary);
+	margin-top: 18px;
 }
 
 .asm-save {
@@ -1033,9 +1170,12 @@ input[type="range"]:hover::-moz-range-thumb {
 }
 
 .scenes-panel {
-	position: absolute;
-	top: calc(100% + 6px);
-	left: 0;
+	position: fixed;
+	top: 49px;
+	left: 12px;
+	max-width: calc(100vw - 24px);
+	max-height: calc(100dvh - 60px);
+	overflow: auto;
 	min-width: 240px;
 	padding: 10px;
 	background: var(--panel-bg);
@@ -1045,6 +1185,18 @@ input[type="range"]:hover::-moz-range-thumb {
 	z-index: 40;
 }
 
+.view-controls .mat-btn {
+	transform: none;
+	display: grid;
+	place-items: center;
+	padding: 0;
+	width: 28px;
+	height: 26px;
+	border-color: transparent;
+}
+.scenes-panel form .mat-btn {
+	flex: none;
+}
 .scenes-panel form {
 	display: flex;
 	gap: 6px;
@@ -1133,6 +1285,23 @@ input[type="range"]:hover::-moz-range-thumb {
 	margin: 0;
 }
 
+[data-joint-snap-join] {
+	position: relative;
+}
+#ppg-joint-snap-join {
+	position: absolute;
+	inset: 0;
+	margin: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
+}
+[data-joint-snap-join]:has(:checked) {
+	background: var(--accent-dim);
+	color: var(--accent);
+	border-color: var(--accent);
+}
 .tool-btn:has(input[type="radio"]:focus-visible) {
 	box-shadow: var(--glow-accent);
 }
@@ -1145,7 +1314,7 @@ input[type="range"]:hover::-moz-range-thumb {
 .ppg-tooltip {
 	position: fixed;
 	z-index: 100;
-	max-width: 320px;
+	max-width: min(320px, calc(100vw - 16px));
 	padding: 5px 10px;
 	border-radius: 6px;
 	border: 1px solid var(--border-strong);
@@ -1165,4 +1334,101 @@ input[type="range"]:hover::-moz-range-thumb {
 .ppg-tooltip.visible {
 	opacity: 1;
 	transform: translateY(0);
+}
+
+.view-controls {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+}
+.view-controls svg {
+	pointer-events: none;
+	width: 16px;
+	height: 16px;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	fill: none;
+}
+#zoom-level {
+	min-width: 52px;
+	font-variant-numeric: tabular-nums;
+	color: var(--hud-text);
+}
+@media (max-height: 740px) {
+	#app {
+		grid-template-rows: 80px minmax(0, 1fr) 28px;
+	}
+	#top-bar {
+		grid-template-rows: 43px 36px;
+	}
+	#inspector-toggle {
+		margin-top: 4px;
+	}
+	.scenes-panel {
+		top: 42px;
+	}
+}
+@media (max-width: 1320px) {
+	#app {
+		--rail: 54px;
+	}
+	#tool-rail {
+		padding: 8px 5px;
+	}
+	#tool-rail > .tool-btn {
+		justify-content: center;
+		padding: 0;
+		height: 40px;
+	}
+	.tool-name,
+	.tool-btn kbd,
+	.rail-title,
+	.scene-actions .sim-preset-btn span {
+		display: none;
+	}
+	.joint-kinds {
+		grid-template-columns: 1fr;
+		padding: 2px;
+	}
+}
+@media (max-width: 1100px) {
+	#status-stats {
+		display: none;
+	}
+}
+@media (max-width: 760px) {
+	#app {
+		--inspector: 0px;
+	}
+	#context-panel {
+		grid-area: stage;
+		z-index: 2;
+		width: min(280px, 100%);
+		justify-self: end;
+	}
+	.scene-actions {
+		padding-right: 6px;
+		gap: 3px;
+	}
+	.scene-actions .sim-preset-btn {
+		padding: 6px;
+	}
+	.sim-controls {
+		gap: 4px;
+		justify-content: flex-start;
+	}
+	#top-bar {
+		padding: 0 6px;
+	}
+	#top-bar [data-sim="pause"] {
+		width: 42px;
+	}
+	[data-sim="pause"]::after {
+		display: none;
+	}
+}
+:focus-visible,
+.tool-btn:has(input:focus-visible) {
+	outline: 2px solid var(--accent-hover);
+	outline-offset: 1px;
 }

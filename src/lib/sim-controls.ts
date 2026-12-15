@@ -41,7 +41,7 @@ export function pauseButtonState(paused: boolean): SimButtonState {
 
 /**
  * Gravity direction convention (y-down world, world.ts): the angle is measured
- * in degrees CLOCKWISE ON SCREEN from "down" — 0° points down (+y), 90° right
+ * in degrees from down toward the right — 0° points down (+y), 90° right
  * (+x), 180° up (−y), 270° left. `gravityVector` maps (angle°, magnitude) to
  * the Rapier gravity vector; the dial/slider mapping the panel uses is this
  * identity (slider degrees are vector degrees), pinned by unit tests.
@@ -56,7 +56,7 @@ export function gravityVector(
 
 /**
  * Inverse of {@link gravityVector}: maps a live gravity vector back to
- * (angle° clockwise on screen from down, magnitude) so a non-UI gravity
+ * (angle° from down toward the right, magnitude) so a non-UI gravity
  * write (debug API) can sync the sliders, mirroring the TimeScale listener
  * pattern. The zero vector reads as 0° / 0.
  */
@@ -246,6 +246,23 @@ export function attachSimControls(deps: SimControlsDeps): () => void {
 		if (angleOut && angleInput) angleOut.textContent = `${angleInput.value}°`;
 		if (magOut && magInput)
 			magOut.textContent = Number(magInput.value).toFixed(2);
+		if (angleInput && magInput) {
+			const angle = Number(angleInput.value);
+			const magnitude = Number(magInput.value);
+			angleInput.parentElement?.style.setProperty(
+				"--direction",
+				`${-angle}deg`,
+			);
+			for (const button of presetButtons) {
+				const active = GRAVITY_PRESETS.some(
+					(preset) =>
+						preset.id === button.dataset.gravityPreset &&
+						preset.magnitude === magnitude &&
+						(magnitude === 0 || angle === preset.angleDeg),
+				);
+				button.setAttribute("aria-pressed", String(active));
+			}
+		}
 		if (angleInput) paintRangeFill(angleInput);
 		if (magInput) paintRangeFill(magInput);
 	};
@@ -260,8 +277,7 @@ export function attachSimControls(deps: SimControlsDeps): () => void {
 	if (angleInput && magInput) {
 		angleInput.addEventListener("input", onGravityInput);
 		magInput.addEventListener("input", onGravityInput);
-		paintRangeFill(angleInput);
-		paintRangeFill(magInput);
+		syncGravityOutputs();
 		for (const button of presetButtons) {
 			const handler = (): void => {
 				const preset = GRAVITY_PRESETS.find(

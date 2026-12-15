@@ -492,6 +492,8 @@ const simPump = createSimPump(
 // lifetime.
 attachTooltips();
 
+const zoomLevel = document.querySelector<HTMLButtonElement>("#zoom-level");
+let displayedZoom = 1;
 const renderer = createRenderer(canvas, {
 	camera,
 	scene: sceneView,
@@ -503,6 +505,10 @@ const renderer = createRenderer(canvas, {
 		refreshLabelPanel?.();
 		refreshRotatePanel?.();
 		statusBar?.frame(dtSeconds);
+		if (zoomLevel && displayedZoom !== camera.zoom) {
+			displayedZoom = camera.zoom;
+			zoomLevel.textContent = `${Math.round(displayedZoom * 100)}%`;
+		}
 	},
 });
 attachCameraControls(
@@ -531,11 +537,10 @@ dprQuery.addEventListener("change", function refitOnDprChange() {
 	fit();
 });
 
-/** Ground line rests this far above the bottom edge in the default view (CSS px). */
-const GROUND_SCREEN_MARGIN_PX = 80;
 const bootRect = canvas.getBoundingClientRect();
+const groundMargin = bootRect.height < 660 ? 40 : 80;
 camera.offsetX = 0;
-camera.offsetY = bootRect.height - GROUND_SCREEN_MARGIN_PX;
+camera.offsetY = bootRect.height - groundMargin;
 
 renderer.start();
 
@@ -695,6 +700,8 @@ void (async () => {
 	topBar.addEventListener(
 		"wheel",
 		(e) => {
+			if (e.target instanceof Element && e.target.closest(".scenes-panel"))
+				return;
 			if (topBar.scrollWidth <= topBar.clientWidth) return;
 			e.preventDefault();
 			topBar.scrollLeft += e.deltaY + e.deltaX;
@@ -723,6 +730,20 @@ void (async () => {
 	// Bottom status bar: per-tool help + live scene census + FPS toggle.
 	const statusBarEl = document.querySelector<HTMLElement>("#status-bar");
 	if (!statusBarEl) throw new Error("#status-bar missing from index.html");
+	const zoomBy = (factor: number): void => {
+		camera.zoomAt(canvas.clientWidth / 2, canvas.clientHeight / 2, factor);
+	};
+	statusBarEl
+		.querySelector("#zoom-out")
+		?.addEventListener("click", () => zoomBy(0.8));
+	statusBarEl
+		.querySelector("#zoom-in")
+		?.addEventListener("click", () => zoomBy(1.25));
+	zoomLevel?.addEventListener("click", () => zoomBy(1 / camera.zoom));
+	statusBarEl.querySelector("#fit-bodies")?.addEventListener("click", () => {
+		w.syncLiveTransforms();
+		fitCameraToScene(w.doc.all());
+	});
 	statusBar = attachStatusBar({
 		host: statusBarEl,
 		world: w,
@@ -834,6 +855,19 @@ void (async () => {
 	}
 	const contextPanel = document.querySelector<HTMLElement>("#context-panel");
 	if (!contextPanel) throw new Error("#context-panel missing from index.html");
+	const inspector =
+		document.querySelector<HTMLButtonElement>("#inspector-toggle");
+	if (!inspector) throw new Error("Inspector toggle missing");
+	const compact = window.matchMedia("(max-width: 760px)");
+	const showInspector = (open: boolean): void => {
+		contextPanel.hidden = !open;
+		inspector.setAttribute("aria-expanded", String(open));
+	};
+	showInspector(!compact.matches);
+	compact.addEventListener("change", () => showInspector(!compact.matches));
+	inspector.addEventListener("click", () =>
+		showInspector(contextPanel.hidden === true),
+	);
 	attachMaterialPanel({
 		panel: contextPanel,
 		doc: w.doc,

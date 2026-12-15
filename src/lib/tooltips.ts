@@ -32,7 +32,7 @@ export function attachTooltips(): () => void {
 		tip.classList.add("visible");
 		const tw = tip.offsetWidth;
 		const th = tip.offsetHeight;
-		const right = anchor.classList.contains("tool-btn");
+		const right = anchor.closest("#tool-rail");
 		let x: number;
 		let y: number;
 		if (right) {
@@ -40,7 +40,10 @@ export function attachTooltips(): () => void {
 			y = rect.top + rect.height / 2 - th / 2;
 		} else {
 			x = rect.left + rect.width / 2 - tw / 2;
-			y = rect.bottom + 9;
+			y =
+				rect.bottom + th + 9 > window.innerHeight
+					? rect.top - th - 9
+					: rect.bottom + 9;
 		}
 		// Clamp inside the viewport (8px margin).
 		x = Math.min(Math.max(x, 8), window.innerWidth - tw - 8);

@@ -67,6 +67,11 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	panel.innerHTML = `
 		<h2>Materials</h2>
 		<div class="mat-list" data-mat-list></div>
+		<dl class="mat-properties" aria-live="polite">
+			<div><dt>Density</dt><dd data-density></dd></div>
+			<div><dt>Friction</dt><dd data-friction></dd></div>
+			<div><dt>Bounce</dt><dd data-bounce></dd></div>
+		</dl>
 		<div class="mat-editor" data-mat-editor hidden>
 			<div class="mat-field">
 				<label for="mat-name">Name</label>
@@ -185,6 +190,10 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	};
 
 	const render = (): void => {
+		const active = doc.material(activeId);
+		q<HTMLElement>("[data-density]").textContent = String(active.density);
+		q<HTMLElement>("[data-friction]").textContent = String(active.friction);
+		q<HTMLElement>("[data-bounce]").textContent = String(active.restitution);
 		list.textContent = "";
 		for (const m of doc.allMaterials()) {
 			const row = document.createElement("div");
@@ -197,7 +206,7 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 			main.dataset.tip = `${m.name} — density ${m.density}, friction ${m.friction}, restitution ${m.restitution}`;
 			const swatch = document.createElement("span");
 			swatch.className = "mat-swatch";
-			swatch.style.background = m.color;
+			swatch.style.backgroundColor = m.color;
 			const name = document.createElement("span");
 			name.className = "mat-name";
 			name.textContent = m.name;
@@ -228,8 +237,13 @@ export function attachMaterialPanel(deps: MaterialPanelDeps): void {
 	const setActive = (id: string): void => {
 		if (activeId === id) return;
 		activeId = id;
+		const hadFocus = list.contains(document.activeElement);
 		onActiveChange(id);
 		render();
+		if (hadFocus)
+			list
+				.querySelector<HTMLButtonElement>('[aria-pressed="true"]')
+				?.focus({ preventScroll: true });
 	};
 
 	const openEditor = (id: string | null): void => {
